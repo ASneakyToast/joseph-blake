@@ -1,0 +1,77 @@
+---
+import BaseLayout from "../layouts/Base.astro";
+import Header from "../components/Header.astro";
+
+const { title, header } = Astro.props;
+
+// set header settings
+let show_header = true;
+let hide_menu = false;
+
+if ( header == "none" ) {
+  show_header = false;
+} 
+if ( header == "only-logo" ) {
+  hide_menu = false;
+}
+---
+
+<BaseLayout title={ title }>
+  { show_header && <Header class:list={[{hide_menu: "menu--hiden"}]}/> }
+
+  <div>
+    <slot />
+  </div>
+</BaseLayout>
+
+<style is:global>
+  /* FONTS */
+  @font-face {
+    font-family: "Lora";
+    src: url("/fonts/Lora-Italic-VariableFont_wght.ttf");
+  }
+  @font-face {
+    font-family: "Lora";
+    src: url("/fonts/Lora-VariableFont_wght.ttf");
+  }
+
+  :root {
+    --font-primary: "Lora", "sans-serif";
+  }
+
+  /* Mobile */
+  /* @media (max-width: 420px) { */
+    :root {
+      /* SIZE */
+      --space-page-gutter: var(--space-base-small);
+      --space-heading-gap: var(--space-base-xlarge);
+      --space-section-gap: var(--space-base-large);
+      --space-element-gap: var(--space-base-medium);
+      --space-item-gap: var(--space-base-xxxsmall);
+    /* } */
+  }
+
+  /* Tablet */
+  @media (min-width: 420px) and (max-width: 767px) {
+    :root {
+      /* SIZE */
+      --space-page-gutter: var(--space-base-small);
+      --space-heading-gap: var(--space-base-xlarge);
+      --space-section-gap: var(--space-base-large);
+      --space-element-gap: var(--space-base-medium);
+      --space-item-gap: var(--space-base-xxxsmall);
+    }
+  }
+
+  /* Laptop */
+  @media (min-width: 768px) and (max-width: 1439px) {
+    :root {
+      /* SIZE */
+      --space-page-gutter: var(--space-base-small);
+      --space-heading-gap: var(--space-base-xlarge);
+      --space-section-gap: var(--space-base-large);
+      --space-element-gap: var(--space-base-medium);
+      --space-item-gap: var(--space-base-xxxsmall);
+    }
+  }
+</style>

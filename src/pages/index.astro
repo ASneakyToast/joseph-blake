@@ -1,0 +1,225 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { Image } from 'astro:assets';
+
+import jbNameGraphic from "../media/handwriting/jbname.png";
+import artworkGraphic from "../media/handwriting/artwork.png";
+import infoGraphic from "../media/handwriting/info.png";
+import propheticDilemma from "../media/handwriting/propheticdilemma.jpeg";
+
+import paintSplatter from "../media/assets/paint-splatter.png";
+import loopPrintGif from "../media/assets/loop-print-gif.gif";
+
+// const processed_images = import.meta.glob("/src/media/exhibition-images/*.{jpeg,jpg,png,gif}");
+---
+
+<Layout title="Joseph Blake" header="none">
+  <div class="page">
+
+    <section class="menu">
+      <a class="menu__item" href="/bio"> 
+        <Image 
+          class="menu__name"
+          src={ jbNameGraphic }
+          alt="Joseph Blake"
+          width="1440"
+          format="webp"
+        />
+      </a>
+      <a class="menu__item" href="/artwork"> 
+        <Image 
+          class="menu__artwork"
+          src={ artworkGraphic }
+          alt="Artwork"
+          width="1440"
+          format="webp"
+        />
+      </a>
+      <a class="menu__item" href="/bio"> 
+        <Image 
+          class="menu__info"
+          src={ infoGraphic }
+          alt="Information"
+          width="1440"
+          format="webp"
+        />
+      </a>
+    </section>
+
+    <div class="divider">
+      <hr></hr>
+    </div>
+
+    <section class="featured">
+        <section class="featured__items">
+          <article class="featured__item">
+            <Image 
+              class="featured__image"
+              src={ loopPrintGif }
+              alt="Prophetic Dilemma Graphic"
+            />
+            <Image 
+              class="featured__text"
+              src={ propheticDilemma }
+              alt="Prophetic Dilemma Text"
+            />
+          </article>
+
+          <article class="featured__item featured__double">
+            <Image 
+              class="featured__image"
+              src={ loopPrintGif }
+              alt="Prophetic Dilemma Graphic"
+            />
+            <Image 
+              class="featured__text"
+              src={ propheticDilemma }
+              alt="Prophetic Dilemma Text"
+            />
+          </article>
+
+          <article class="featured__item featured__triple">
+            <Image 
+              class="featured__image"
+              src={ loopPrintGif }
+              alt="Prophetic Dilemma Graphic"
+            />
+            <Image 
+              class="featured__text"
+              src={ propheticDilemma }
+              alt="Prophetic Dilemma Text"
+            />
+          </article>
+        </section>
+
+        <Image 
+          class="featured__background"
+          src={ paintSplatter }
+          alt="Paint splatter"
+        />
+    </section>
+  </div>
+</Layout>
+
+
+
+<style lang="scss">
+  .page {
+    display: flex;
+    gap: var(--space-element-gap);
+    flex-direction: column;
+  }
+
+  img {
+    max-width: 100%;
+    object-fit: contain;
+  }
+
+  .featured {
+    position: relative;
+    margin: 0 auto;
+
+    &:hover {
+      & .featured__item img {
+        transform: scale(1) rotate( 5deg );
+      }
+      & .featured__background {
+        visibility: visible;
+      }
+    }
+    
+    &__item img {
+      transform: scale(.95);
+    }
+
+    &__items {
+      display: flex;
+      flex-direction: row;
+      gap: var(--space-element-gap);
+    }
+
+    &__text {
+      position: absolute;
+      top: var(--space-element-gap);
+      right: var(--space-element-gap);
+
+      width: 300px;
+      height: 100px;
+    }
+
+    &__background {
+      visibility: hidden;
+      position: absolute;
+      top: 30%;
+      left: 0;
+      transform: scaleX(630%) scaleY(330%);
+      z-index: -1;
+    }
+
+    &__double {
+      display: none;
+    }
+    &__triple {
+      display: none;
+    }
+  }
+
+  .menu {
+    &__item {
+      display: block;
+      transition: all 80ms ease-in;
+
+      &:hover {
+        background: white;
+        filter: invert(1);
+      }
+    }
+    &__name {
+      width: 800px;
+      max-width: 100vw;
+      height: 200px;
+    }
+    &__artwork {
+      width: 450px;
+      max-width: 100vw;
+      max-height: 200px;
+    }
+    &__info {
+      width: 700px;
+      max-width: 100vw;
+      max-height: 200px;
+    }
+  }
+
+  .divider {
+    display: block;
+    padding: 0 var(--space-section-gap);
+  }
+
+  @media (min-width: 480px) and (max-width: 779px) {
+    .featured__double {
+      display: block;
+    }
+    .featured__triple {
+      display: none;
+    }
+  }
+
+  @media (min-width: 780px) and (max-width: 1439px) {
+    .featured__double {
+      display: block;
+    }
+    .featured__triple {
+      display: block;
+    }
+  }
+
+  @media (min-width: 1440px) {
+    .divider {
+      display: none;
+    }
+    .page {
+      flex-direction: row;
+    }
+  }
+</style>

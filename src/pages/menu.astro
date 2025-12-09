@@ -1,0 +1,107 @@
+---
+import { Image } from "astro:assets";
+import Layout from "../layouts/Layout.astro";
+
+import jbNameGraphic from "../media/handwriting/jbname.png";
+import artworkGraphic from "../media/handwriting/artwork.png";
+import infoGraphic from "../media/handwriting/info.png";
+---
+
+<Layout title="Menu | Joseph Blake" header="only-logo">
+  <nav class="menu">
+
+    <section class="menu__links">
+      <section class="menu__link menu__artwork">
+        <a href="/artwork/">
+          <Image 
+            src={ artworkGraphic }
+            alt="Artwork"
+          />
+        </a>
+      </section>
+
+      <section class="menu__link menu__info">
+        <a href="/infomation/">
+          <Image 
+            src={ infoGraphic }
+            alt="Information"
+          />
+        </a>
+      </section>
+
+      <!--
+      <section class="menu__social">
+        <section class="menu__link social-icon__instagram">
+          <a target="_blank" href="https://www.instagram.com/thisisahousegallery/">
+            <p>Instagram</p>
+          </a>
+        </section>
+      </section>
+      -->
+
+    </section>
+  </nav>
+</Layout>
+
+<style lang="scss">
+  body {
+    background: white;
+  }
+
+  .menu {
+    background: white;
+    padding: var(--space-heading-gap) var(--space-page-gutter);
+
+    &__header {
+      margin-bottom: var(--space-heading-gap);
+      display: flex;
+      flex-drection: row;
+      gap: var(--space-element-gap);
+      justify-content: space-between;
+    }
+
+    &__logo {
+      width: 240px;
+      height: auto;
+      objects-fit: contain;
+      /* filter: invert(1); */
+    }
+
+    &__close {
+      width: 50px;
+      height: 50px;
+      background: white;
+
+      /* let's just not use this rn */
+      display: none;
+    }
+
+    &__links {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-element-gap);
+    }
+
+    &__link p {
+      font-size: 70px;
+      margin: 0;
+      padding: 0;
+    }
+
+    &__social {
+      width: fit-content;
+      padding-top: var(--space-section-gap);
+      border-top: 10px dashed #222222;
+      margin-top: var(--space-section-gap);
+    }
+
+    &__artwork {
+      height: 50px;
+      object-fit: cover;
+    }
+    &__info {
+      height: 50px;
+      object-fit: cover;
+    }
+  }
+</style>

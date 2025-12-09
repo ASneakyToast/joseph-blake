@@ -1,0 +1,31 @@
+---
+import image-jbname from "../../media/handwriting/jbname.png";
+import image-info from "../../media/handwriting/info.png";
+import image-artwork from "../../media/handwriting/artwork.png";
+
+const { word } = Astro.props;
+
+---
+
+<section class="handwriting">
+  { word == "jbname" ?? (
+    <>
+      <p>name</p>
+      <p>word</p>
+    </>
+  ) : ( word == "info" ) (
+    <>
+      <p>info</p>
+      <p>word</p>
+    </>
+  ) : ( word == "artwork" ) (
+    <>
+      <p>artwork</p>
+      <p>word</p>
+    </>
+  ) : (
+    <>
+      <p>default</p>
+      <p>word</p>
+    </>
+</section>

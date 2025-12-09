@@ -1,0 +1,44 @@
+---
+import {ViewTransitions} from 'astro:transitions';
+import Tokens from "../styles/tokens.astro";
+
+const { title } = Astro.props;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="description" content="We turned our living room into a gallery.">
+		<meta name="viewport" content="width=device-width" />
+    <link rel="icon" href="/favicon.ico" />
+    <Tokens />
+
+		<meta name="generator" content={Astro.generator} />
+		<title>{title}</title>
+    <ViewTransitions />
+	</head>
+
+	<body>
+		<slot />
+	</body>
+</html>
+
+<style is:global>
+  :root {
+    /* SIZE */
+    --space-base-xxxsmall: 5px;
+    --space-base-xxsmall: 10px;
+    --space-base-xsmall: 15px;
+    --space-base-small: 20px;
+    --space-base-medium: 25px;
+    --space-base-large: 40px;
+    --space-base-xlarge: 70px;
+    --space-base-xxlarge: 110px;
+    --space-base-xxxlarge: 140px;
+  }
+
+  body {
+    margin: 0;
+  }
+</style>

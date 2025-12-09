@@ -1,0 +1,97 @@
+---
+import { Image } from "astro:assets";
+
+import jbNameGraphic from "../media/handwriting/jbname.png";
+import artworkGraphic from "../media/handwriting/artwork.png";
+import infoGraphic from "../media/handwriting/info.png";
+import closeGraphic from "../media/handwriting/x.png";
+
+const { menu } = Astro.props;
+---
+
+<div class="header">
+  <section class="header__logo">
+    <a href="/"> 
+      <Image 
+        src={ jbNameGraphic }
+        alt="Joseph Blake"
+      />
+    </a>
+  </section>
+
+  <section class="header__items--as-hamburger menu">
+    <a href="/menu">
+      <p>menu</p>
+    </a>
+  </section>
+
+  <!--
+  <section class="header__items--as-links">
+    <section class="header__artwork header__nav-item">
+      <a href="/artwork"> 
+        <Image 
+          src={ artworkGraphic }
+          alt="Artwork"
+        />
+      </a>
+    </section>
+    <section class="header__info header__nav-item">
+      <a href="/bio"> 
+        <Image 
+          src={ infoGraphic }
+          alt="Information"
+        />
+      </a>
+    </section>
+  </section>
+  -->
+
+</div>
+
+<style lang="scss">
+  .menu--hidden .menu {
+    display: none;
+  }
+
+  .header {
+    display: flex;
+    flex-direction: row;
+    gap: var(--space-element-gap);
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-section-gap);
+    padding: 5px 10px;
+
+    background: #121212;
+    position: sticky;
+    top: 0;
+
+    a {
+      color: white;
+    }
+
+    &__nav-item {
+      display: inline-block;
+      font-family: var(--font-primary);
+    }
+
+    &__logo {
+      height: 50px;
+
+      filter: invert(1);
+    }
+    &__artwork {
+      height: 38px;
+      margin-right: var(--space-element-gap);
+    }
+    &__info {
+      height: 50px;
+    }
+
+    img {
+     height: 100%;
+     width: auto;
+     object-fit: contain;
+    }
+  }
+</style>

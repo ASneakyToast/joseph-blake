@@ -1,0 +1,97 @@
+---
+import * as db from "../../../utils/db-handler.js";
+import { slugify } from "../../../utils/basic-javascript.js";
+import Layout from "../../../layouts/Layout.astro";
+import { Image } from 'astro:assets';
+
+export function getStaticPaths() {
+  return db.get_all_artwork().map( item => {
+
+    // global page data
+    return {
+      params: {
+        ID: slugify( item["ID"] )
+      },
+      props: { artwork: item }   
+    };
+  });
+}
+
+const { ID } = Astro.params;
+const { artwork } = Astro.props;
+
+console.log( artwork );
+
+const processed_images = import.meta.glob("/src/media/artwork/*.{jpeg,jpg,png,gif}");
+---
+
+<Layout title="Joseph Blake | Artwork">
+  <main>
+    <Image
+      class="cover-image"
+      src={ processed_images[ db.get_image_path(artwork.Cover.photo[0].filename) ]() }
+      alt="Cover photo for artwork."
+      width="1440"
+      format="webp"
+    />
+
+    <section class="info">
+      <h1>{ artwork.Title }</h1>
+      <p>{ artwork.Date }</p>
+      <p>{ artwork.Size }</p>
+      <p>{ artwork.Materials }</p>
+
+      <section class="images">
+        { artwork.Images.map( item => (
+          <section class="images__item">
+            <Image 
+              class="quickview-item" 
+              src={ processed_images[ db.get_image_path(item.photo[0].filename) ]() }
+              alt="" 
+              width="1440"
+              format="webp"
+            />
+          </section>
+        ))}
+      </section>
+    </section>
+  </main>
+</Layout>
+
+<style lang="scss">
+  main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-section-gap);
+
+    margin: var(--space-section-gap) 0;
+    padding: 0 var(--space-page-gutter);
+  }
+
+  @media only screen and (min-width: 860px) {
+    main {
+      display: grid;
+      grid-template-columns: 5fr 3fr;
+      gap: var(--space-section-gap);
+    }
+  }
+
+  .cover-image {
+    max-width: 100%;
+    max-height: 80vh;
+    height: auto;
+    object-fit: contain;
+
+    padding: var(--space-element-gap);
+    box-sizing: border-box;
+    border: 1px solid black;
+  }
+
+  .images {
+    &__item img {
+      object-fit: cover;
+      max-width: 100px;
+      max-height: 100px;
+    }
+  }
+</style>
