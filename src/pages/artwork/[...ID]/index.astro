@@ -1,58 +1,55 @@
 ---
-import * as db from "../../../utils/db-handler.js";
-import { slugify } from "../../../utils/basic-javascript.js";
-import Layout from "../../../layouts/Layout.astro";
-import { Image } from 'astro:assets';
+import { getAllArtworks, slugify } from '../../../features/artworks';
+import type { Artwork } from '../../../features/artworks';
+import Layout from '../../../layouts/Layout.astro';
 
-export function getStaticPaths() {
-  return db.get_all_artwork().map( item => {
+export async function getStaticPaths() {
+  const artworks = await getAllArtworks();
 
-    // global page data
-    return {
-      params: {
-        ID: slugify( item["ID"] )
-      },
-      props: { artwork: item }   
-    };
-  });
+  return artworks.map((item) => ({
+    params: { ID: slugify(item.ID) },
+    props: { artwork: item },
+  }));
 }
 
-const { ID } = Astro.params;
+interface Props {
+  artwork: Artwork;
+}
+
 const { artwork } = Astro.props;
-
-console.log( artwork );
-
-const processed_images = import.meta.glob("/src/media/artwork/*.{jpeg,jpg,png,gif}");
 ---
 
-<Layout title="Joseph Blake | Artwork">
+<Layout title={`Joseph Blake | ${artwork.Title}`}>
   <main>
-    <Image
+    <img
       class="cover-image"
-      src={ processed_images[ db.get_image_path(artwork.Cover.photo[0].filename) ]() }
-      alt="Cover photo for artwork."
-      width="1440"
-      format="webp"
+      src={artwork.Cover.url}
+      alt={artwork.Cover.alt || `Cover photo for ${artwork.Title}`}
+      width={artwork.Cover.width}
+      height={artwork.Cover.height}
     />
 
     <section class="info">
-      <h1>{ artwork.Title }</h1>
-      <p>{ artwork.Date }</p>
-      <p>{ artwork.Size }</p>
-      <p>{ artwork.Materials }</p>
+      <h1>{artwork.Title}</h1>
+      <p>{artwork.Date}</p>
+      <p>{artwork.Size}</p>
+      <p>{artwork.Materials}</p>
 
       <section class="images">
-        { artwork.Images.map( item => (
-          <section class="images__item">
-            <Image 
-              class="quickview-item" 
-              src={ processed_images[ db.get_image_path(item.photo[0].filename) ]() }
-              alt="" 
-              width="1440"
-              format="webp"
-            />
-          </section>
-        ))}
+        {
+          artwork.Images.map((item) => (
+            <section class="images__item">
+              <img
+                class="quickview-item"
+                src={item.thumbnailUrl}
+                alt={item.alt}
+                width="100"
+                height="100"
+                loading="lazy"
+              />
+            </section>
+          ))
+        }
       </section>
     </section>
   </main>

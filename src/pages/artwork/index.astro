@@ -1,46 +1,33 @@
 ---
-import * as db from "../../utils/db-handler.js";
-import Layout from "../../layouts/Layout.astro";
+import { getAllArtworks, slugify } from '../../features/artworks';
+import Layout from '../../layouts/Layout.astro';
 import { Image } from 'astro:assets';
-import { slugify, shuffle } from "../../utils/basic-javascript.js";
-import artworkGraphic from "../../media/handwriting/artwork.png";
+import { shuffle } from '../../utils/basic-javascript';
+import artworkGraphic from '../../media/handwriting/artwork.png';
 
-let artworks = db.get_all_artwork();
-artworks = shuffle( artworks );
-
-const processed_artwork_images = import.meta.glob("/src/media/artwork/*.{jpeg,jpg,png,gif}");
-
-console.log( artworks );
+let artworks = await getAllArtworks();
+artworks = shuffle(artworks);
 ---
 
 <Layout title="Joseph Blake | Artwork">
   <main>
-    <!--
-    <section class="info">
-      <h1 class="info__title">Artwork</h1>
-      <h2 class="info__subtitle">Everything that has been shown in this living room.</h2>
-    </section>
-    -->
-
-    <Image 
-      class="title"
-      src={ artworkGraphic }
-      alt="Artwork"
-    />
+    <Image class="title" src={artworkGraphic} alt="Artwork" />
 
     <section class="artwork">
-      { artworks.map( artwork => (
-        <a href={`/artwork/${ slugify(artwork["ID"]) }`}>
-          <Image 
-            class="quickview-item" 
-            src={ processed_artwork_images[`/src/media/artwork/${artwork.Cover.photo[0].filename}`]() }
-            alt="" 
-            width="860"
-            height="860"
-            format="webp"
-          />
-        </a>
-      ))}
+      {
+        artworks.map((artwork) => (
+          <a href={`/artwork/${slugify(artwork.ID)}`}>
+            <img
+              class="quickview-item"
+              src={artwork.Cover.thumbnailUrl}
+              alt={artwork.Cover.alt || artwork.Title}
+              width="860"
+              height="860"
+              loading="lazy"
+            />
+          </a>
+        ))
+      }
     </section>
   </main>
 </Layout>
@@ -55,25 +42,12 @@ console.log( artworks );
     padding: 0 var(--space-page-gutter);
   }
 
-  /*
-  @media only screen and (min-width: 860px) {
-    main {
-      display: grid;
-      grid-template-columns: 3fr 5fr;
-      gap: var(--space-section-gap);
-    }
-  }
-  */
-
   .artwork {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-item-gap);
 
     & img {
-      // width: 100px;
-      // aspect-ratio: 1/1;
-      // object-fit: cover;
       aspect-ratio: auto;
       width: auto;
       height: 25vw;
