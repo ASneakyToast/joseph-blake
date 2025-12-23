@@ -7,6 +7,7 @@ export interface ArtworkImage {
   url: string; // web_optimized rendition
   thumbnailUrl: string; // thumbnail rendition
   largeUrl: string; // high_quality rendition
+  originalUrl: string; // original full-resolution image
   width: number;
   height: number;
   alt: string;
@@ -45,6 +46,7 @@ function transformImage(apiImage: APIImage): ArtworkImage {
     url: getImageUrl(apiImage, 'web_optimized'),
     thumbnailUrl: getImageUrl(apiImage, 'thumbnail'),
     largeUrl: getImageUrl(apiImage, 'high_quality'),
+    originalUrl: apiImage.original_url,
     width: apiImage.renditions?.web_optimized?.width || apiImage.width,
     height: apiImage.renditions?.web_optimized?.height || apiImage.height,
     alt: apiImage.alt || '',
@@ -59,6 +61,7 @@ function createPlaceholderImage(): ArtworkImage {
     url: '/placeholder-artwork.png',
     thumbnailUrl: '/placeholder-artwork.png',
     largeUrl: '/placeholder-artwork.png',
+    originalUrl: '/placeholder-artwork.png',
     width: 400,
     height: 400,
     alt: 'No image available',

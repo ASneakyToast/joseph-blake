@@ -1,7 +1,7 @@
 ---
 import type { PositionedArtwork } from '../../features/canvas-explorer';
 import CanvasArtwork from './CanvasArtwork.astro';
-import InfoPanel from './InfoPanel.astro';
+import DetailViewer from './DetailViewer.astro';
 
 interface Props {
   artworks: PositionedArtwork[];
@@ -32,7 +32,7 @@ const { artworks } = Astro.props;
     </button>
   </div>
 
-  <InfoPanel />
+  <DetailViewer />
 </div>
 
 <script>
@@ -58,8 +58,6 @@ const { artworks } = Astro.props;
     const scaleReference = document.getElementById('scale-reference');
     const scaleBar = scaleReference?.querySelector('.scale-bar') as HTMLElement;
     const resetButton = document.getElementById('reset-button');
-    const infoPanel = document.getElementById('info-panel');
-    const infoPanelClose = document.getElementById('info-panel-close');
 
     if (!container || !canvas) return;
 
@@ -85,14 +83,15 @@ const { artworks } = Astro.props;
         imageLoader?.checkQuality();
       },
       onArtworkClick: (artworkId) => {
-        showInfoPanel(artworkId);
+        openDetailViewer(artworkId);
       },
     });
 
-    // Initialize image loader
+    // Initialize image loader with gallery-capped quality (web_optimized max)
     imageLoader = new ImageLoader({
       canvas,
       getZoom: () => engine?.getZoom() ?? DEFAULT_CONFIG.initialZoom,
+      maxQuality: 'web_optimized', // Cap at 1200px for gallery view
     });
 
     // Reset button
@@ -100,46 +99,30 @@ const { artworks } = Astro.props;
       engine?.reset();
     });
 
-    // Info panel logic
-    function showInfoPanel(artworkId: number) {
+    // Open detail viewer for an artwork
+    function openDetailViewer(artworkId: number) {
       const artworkEl = canvas.querySelector(`[data-artwork-id="${artworkId}"]`) as HTMLElement;
-      if (!artworkEl || !infoPanel) return;
+      if (!artworkEl) return;
 
-      const title = artworkEl.dataset.title || 'Untitled';
-      const date = artworkEl.dataset.date || '';
-      const size = artworkEl.dataset.size || '';
-      const materials = artworkEl.dataset.materials || '';
+      const imgEl = artworkEl.querySelector('img') as HTMLImageElement;
+      if (!imgEl) return;
 
-      const titleEl = infoPanel.querySelector('.info-panel__title');
-      const dateEl = infoPanel.querySelector('.info-panel__date');
-      const sizeEl = infoPanel.querySelector('.info-panel__size');
-      const materialsEl = infoPanel.querySelector('.info-panel__materials');
-      const linkEl = infoPanel.querySelector('.info-panel__link') as HTMLAnchorElement;
+      // Get artwork data from data attributes
+      const artworkData = {
+        title: artworkEl.dataset.title || 'Untitled',
+        date: artworkEl.dataset.date || '',
+        size: artworkEl.dataset.size || '',
+        materials: artworkEl.dataset.materials || '',
+        webOptimized: imgEl.dataset.webOptimized || '',
+        highQuality: imgEl.dataset.highQuality || '',
+        original: imgEl.dataset.original || '',
+      };
 
-      if (titleEl) titleEl.textContent = title;
-      if (dateEl) dateEl.textContent = date;
-      if (sizeEl) sizeEl.textContent = size;
-      if (materialsEl) materialsEl.textContent = materials;
-      if (linkEl) linkEl.href = `/artwork/${artworkId}`;
-
-      infoPanel.classList.add('visible');
-    }
-
-    function hideInfoPanel() {
-      infoPanel?.classList.remove('visible');
-    }
-
-    infoPanelClose?.addEventListener('click', hideInfoPanel);
-
-    // Close panel when clicking outside
-    document.addEventListener('click', (e) => {
-      const target = e.target as HTMLElement;
-      if (infoPanel?.classList.contains('visible')) {
-        if (!target.closest('.info-panel') && !target.closest('.canvas-artwork')) {
-          hideInfoPanel();
-        }
+      // Call the global function exposed by DetailViewer
+      if (typeof (window as any).openDetailViewer === 'function') {
+        (window as any).openDetailViewer(artworkData);
       }
-    });
+    }
 
     // Set initial scale bar width
     if (scaleBar) {

@@ -1,23 +1,64 @@
 import type { ImageQuality } from './types';
-import { getRequiredQuality } from './canvas-engine';
 
 export interface ImageLoaderOptions {
   canvas: HTMLElement;
   getZoom: () => number;
+  maxQuality?: ImageQuality; // Cap quality level for gallery view
 }
 
 /**
- * Progressive image loader that upgrades image quality based on zoom level
+ * Determines required image quality based on rendered size
+ * This is scale-aware: a small artwork zoomed in might still only need thumbnail
+ */
+function getRequiredQualityForImage(
+  img: HTMLImageElement,
+  zoom: number,
+  maxQuality: ImageQuality = 'web_optimized'
+): ImageQuality {
+  // Get the artwork's canvas size from data attributes
+  const canvasWidth = parseFloat(img.dataset.canvasWidth || '0');
+
+  if (canvasWidth === 0) {
+    // Fallback to old behavior if no canvas width
+    if (zoom > 0.5) return maxQuality;
+    return 'thumbnail';
+  }
+
+  // Calculate rendered pixel size on screen
+  const renderedWidth = canvasWidth * zoom;
+
+  // Choose quality based on rendered size
+  // thumbnail is 400px, so sufficient for anything rendered < 300px
+  // web_optimized is 1200px, sufficient for < 1000px rendered
+  if (renderedWidth < 300) return 'thumbnail';
+  if (renderedWidth < 1000) return capQuality('web_optimized', maxQuality);
+  return capQuality('web_optimized', maxQuality); // Cap at max for gallery
+}
+
+/**
+ * Cap quality at a maximum level
+ */
+function capQuality(quality: ImageQuality, max: ImageQuality): ImageQuality {
+  const levels: ImageQuality[] = ['thumbnail', 'web_optimized', 'high_quality'];
+  const qualityIndex = levels.indexOf(quality);
+  const maxIndex = levels.indexOf(max);
+  return levels[Math.min(qualityIndex, maxIndex)];
+}
+
+/**
+ * Progressive image loader that upgrades image quality based on rendered size
  */
 export class ImageLoader {
   private canvas: HTMLElement;
   private getZoom: () => number;
+  private maxQuality: ImageQuality;
   private observer: IntersectionObserver;
   private imageStates: Map<HTMLImageElement, ImageQuality> = new Map();
 
   constructor(options: ImageLoaderOptions) {
     this.canvas = options.canvas;
     this.getZoom = options.getZoom;
+    this.maxQuality = options.maxQuality || 'web_optimized';
 
     // Observe images entering/leaving viewport
     this.observer = new IntersectionObserver(
@@ -68,7 +109,7 @@ export class ImageLoader {
 
   private updateImageQuality(img: HTMLImageElement): void {
     const zoom = this.getZoom();
-    const requiredQuality = getRequiredQuality(zoom);
+    const requiredQuality = getRequiredQualityForImage(img, zoom, this.maxQuality);
     const currentQuality = this.imageStates.get(img) || 'thumbnail';
 
     // Only upgrade, never downgrade (for performance)
@@ -122,3 +163,6 @@ export class ImageLoader {
     this.imageStates.clear();
   }
 }
+
+// Re-export for detail viewer which needs uncapped quality
+export { getRequiredQualityForImage };

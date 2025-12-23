@@ -1,4 +1,4 @@
-import type { Camera, CanvasConfig, ImageQuality } from './types';
+import type { Camera, CanvasConfig } from './types';
 import { DEFAULT_CONFIG } from './types';
 
 export interface CanvasEngineOptions {
@@ -7,15 +7,6 @@ export interface CanvasEngineOptions {
   config?: Partial<CanvasConfig>;
   onZoomChange?: (zoom: number) => void;
   onArtworkClick?: (artworkId: number) => void;
-}
-
-/**
- * Determines required image quality based on zoom level
- */
-export function getRequiredQuality(zoom: number): ImageQuality {
-  if (zoom > 1.5) return 'high_quality';
-  if (zoom > 0.5) return 'web_optimized';
-  return 'thumbnail';
 }
 
 /**

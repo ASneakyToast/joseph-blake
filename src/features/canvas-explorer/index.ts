@@ -17,9 +17,9 @@ export { parseArtworkSize, getSizeOrDefault, DEFAULT_SIZE } from './size-parser'
 export { computeCanvasLayout, getCanvasBounds, getCanvasCenter } from './layout-algorithm';
 
 // Engine (client-side only)
-export { CanvasEngine, getRequiredQuality } from './canvas-engine';
+export { CanvasEngine } from './canvas-engine';
 export type { CanvasEngineOptions } from './canvas-engine';
 
 // Image loading (client-side only)
-export { ImageLoader } from './image-loader';
+export { ImageLoader, getRequiredQualityForImage } from './image-loader';
 export type { ImageLoaderOptions } from './image-loader';
