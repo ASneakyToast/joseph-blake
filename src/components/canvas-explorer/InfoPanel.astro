@@ -1,0 +1,108 @@
+---
+// Info panel component - populated via JavaScript when artwork is clicked
+---
+
+<aside class="info-panel" id="info-panel">
+  <button class="info-panel__close" id="info-panel-close" aria-label="Close">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M18 6L6 18M6 6l12 12" />
+    </svg>
+  </button>
+
+  <div class="info-panel__content">
+    <h2 class="info-panel__title"></h2>
+    <p class="info-panel__date"></p>
+    <p class="info-panel__size"></p>
+    <p class="info-panel__materials"></p>
+
+    <a class="info-panel__link" href="#">View full details &rarr;</a>
+  </div>
+</aside>
+
+<style lang="scss">
+  .info-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 320px;
+    max-width: 90vw;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.98);
+    border-left: 1px solid #ddd;
+    z-index: 200;
+    transform: translateX(100%);
+    transition: transform 0.3s ease;
+    display: flex;
+    flex-direction: column;
+
+    &.visible {
+      transform: translateX(0);
+    }
+  }
+
+  .info-panel__close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 36px;
+    height: 36px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: #666;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: background 0.2s ease;
+
+    &:hover {
+      background: #f0f0f0;
+    }
+  }
+
+  .info-panel__content {
+    padding: 60px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .info-panel__title {
+    font-family: var(--font-primary, system-ui);
+    font-size: 24px;
+    font-weight: 400;
+    margin: 0;
+    line-height: 1.3;
+  }
+
+  .info-panel__date,
+  .info-panel__size,
+  .info-panel__materials {
+    font-family: var(--font-primary, system-ui);
+    font-size: 14px;
+    color: #666;
+    margin: 0;
+  }
+
+  .info-panel__materials {
+    font-style: italic;
+  }
+
+  .info-panel__link {
+    display: inline-block;
+    margin-top: 16px;
+    font-family: var(--font-primary, system-ui);
+    font-size: 14px;
+    color: #000;
+    text-decoration: none;
+    padding: 10px 16px;
+    border: 1px solid #000;
+    transition: background 0.2s ease, color 0.2s ease;
+
+    &:hover {
+      background: #000;
+      color: #fff;
+    }
+  }
+</style>

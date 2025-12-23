@@ -2,7 +2,13 @@
 import BaseLayout from "../layouts/Base.astro";
 import Header from "../components/Header.astro";
 
-const { title, header } = Astro.props;
+interface Props {
+  title: string;
+  header?: "none" | "only-logo";
+  fullHeight?: boolean;
+}
+
+const { title, header, fullHeight = false } = Astro.props;
 
 // set header settings
 let show_header = true;
@@ -10,7 +16,7 @@ let hide_menu = false;
 
 if ( header == "none" ) {
   show_header = false;
-} 
+}
 if ( header == "only-logo" ) {
   hide_menu = false;
 }
@@ -19,12 +25,18 @@ if ( header == "only-logo" ) {
 <BaseLayout title={ title }>
   { show_header && <Header class:list={[{hide_menu: "menu--hiden"}]}/> }
 
-  <div>
+  <div class:list={[{ "full-height": fullHeight }]}>
     <slot />
   </div>
 </BaseLayout>
 
 <style is:global>
+  /* Full height layout for canvas explorer */
+  .full-height {
+    height: calc(100vh - 60px); /* Account for header */
+    height: calc(100dvh - 60px);
+  }
+
   /* FONTS */
   @font-face {
     font-family: "Lora";

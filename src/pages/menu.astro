@@ -13,16 +13,22 @@ import infoGraphic from "../media/handwriting/info.png";
     <section class="menu__links">
       <section class="menu__link menu__artwork">
         <a href="/artwork/">
-          <Image 
+          <Image
             src={ artworkGraphic }
             alt="Artwork"
           />
         </a>
       </section>
 
+      <section class="menu__link menu__explore">
+        <a href="/explore/">
+          <p>explore</p>
+        </a>
+      </section>
+
       <section class="menu__link menu__info">
         <a href="/infomation/">
-          <Image 
+          <Image
             src={ infoGraphic }
             alt="Information"
           />
@@ -98,6 +104,14 @@ import infoGraphic from "../media/handwriting/info.png";
     &__artwork {
       height: 50px;
       object-fit: cover;
+    }
+    &__explore {
+      p {
+        font-family: var(--font-primary);
+        font-size: 36px;
+        font-style: italic;
+        margin: 0;
+      }
     }
     &__info {
       height: 50px;

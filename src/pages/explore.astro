@@ -1,0 +1,21 @@
+---
+import { getAllArtworks } from '../features/artworks';
+import { computeCanvasLayout } from '../features/canvas-explorer';
+import Layout from '../layouts/Layout.astro';
+import CanvasExplorer from '../components/canvas-explorer/CanvasExplorer.astro';
+
+// Fetch artworks and compute layout at build time
+const artworks = await getAllArtworks();
+const positionedArtworks = computeCanvasLayout(artworks);
+---
+
+<Layout title="Joseph Blake | Explore" fullHeight>
+  <CanvasExplorer artworks={positionedArtworks} />
+</Layout>
+
+<style is:global>
+  /* Override layout padding for full-bleed canvas */
+  body:has(.canvas-explorer) {
+    overflow: hidden;
+  }
+</style>
