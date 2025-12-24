@@ -192,15 +192,8 @@ const { artworks } = Astro.props;
 
     // Zoom out with enhance effect
     function handleZoomOut() {
-      console.log('handleZoomOut called', {
-        engine: !!engine,
-        targetRect: !!targetRect,
-        canZoomOut: engine?.canZoomOut(),
-        isAnimating: engine?.getIsAnimating(),
-      });
       if (!engine || !targetRect) return;
       if (!engine.canZoomOut() || engine.getIsAnimating()) return;
-      console.log('handleZoomOut passed guards');
 
       // Use the canvas-explorer element for dimensions (targetRect's positioning parent)
       const explorer = document.getElementById('canvas-explorer');
@@ -218,13 +211,6 @@ const { artworks } = Astro.props;
         width: explorerRect.width * zoomRatio,
         height: explorerRect.height * zoomRatio,
       };
-
-      console.log('zoomOut dimensions:', {
-        explorerRect: { width: explorerRect.width, height: explorerRect.height },
-        targetDimensions,
-        initialLeft: (explorerRect.width - targetDimensions.width) / 2,
-        initialTop: (explorerRect.height - targetDimensions.height) / 2,
-      });
 
       // Disable transition for initial positioning
       // Start fullscreen (representing current view)
