@@ -179,41 +179,6 @@
       }
     }
 
-    function createEngine() {
-      // Create a fresh engine instance for this viewing session
-      engine = new CanvasEngine({
-        container,
-        canvas: image, // The image is our "canvas" to transform
-        targetRect: targetRect ?? undefined,
-        centeredCanvas: true, // Image is centered by flexbox CSS
-        config: {
-          zoomLevels: DETAIL_ZOOM_LEVELS,
-          initialZoomIndex: DETAIL_VIEWER_CONFIG.initialZoomIndex,
-          pixelsPerCm: DETAIL_VIEWER_CONFIG.pixelsPerCm,
-          padding: DETAIL_VIEWER_CONFIG.padding,
-        },
-        onZoomChange: (zoom, zoomIndex, isAnimating) => {
-          // Update zoom indicator
-          if (zoomIndicator) {
-            zoomIndicator.textContent = `${zoom}x`;
-          }
-          // Update button states
-          updateButtonStates();
-          // Check for quality upgrades when not animating
-          if (!isAnimating) {
-            updateQuality();
-          }
-        },
-        onScrollZoom: (direction) => {
-          if (direction === 'in') {
-            engine?.animateZoomIn();
-          } else {
-            engine?.animateZoomOut();
-          }
-        },
-      });
-    }
-
     // Button handlers
     zoomInBtn?.addEventListener('click', () => engine?.animateZoomIn());
     zoomOutBtn?.addEventListener('click', () => engine?.animateZoomOut());
@@ -232,6 +197,17 @@
       highQuality: string;
       original: string;
     }) {
+      // Query fresh DOM references to avoid stale closures
+      const freshViewer = document.getElementById('detail-viewer');
+      const freshContainer = document.getElementById('detail-viewer-container');
+      const freshImage = document.getElementById('detail-viewer-image') as HTMLImageElement;
+      const freshTitleEl = document.getElementById('detail-viewer-title');
+      const freshMetaEl = document.getElementById('detail-viewer-meta');
+      const freshQualityIndicator = document.getElementById('detail-viewer-quality');
+      const freshTargetRect = document.getElementById('detail-viewer-target-rect');
+
+      if (!freshViewer || !freshContainer || !freshImage) return;
+
       // Store image URLs for quality upgrades
       imageUrls = {
         webOptimized: artworkData.webOptimized,
@@ -242,29 +218,60 @@
       isOpen = true;
 
       // Set image and info
-      image.src = artworkData.webOptimized;
-      image.alt = artworkData.title;
+      freshImage.src = artworkData.webOptimized;
+      freshImage.alt = artworkData.title;
       // Reset image transform before creating engine
-      image.style.transform = '';
+      freshImage.style.transform = '';
 
-      if (titleEl) titleEl.textContent = artworkData.title;
-      if (metaEl) {
+      if (freshTitleEl) freshTitleEl.textContent = artworkData.title;
+      if (freshMetaEl) {
         const parts = [artworkData.date, artworkData.size, artworkData.materials].filter(Boolean);
-        metaEl.textContent = parts.join(' · ');
+        freshMetaEl.textContent = parts.join(' · ');
       }
 
-      // Create fresh engine for this viewing session
-      createEngine();
+      // Create fresh engine for this viewing session with fresh DOM references
+      if (engine) {
+        engine.destroy();
+        engine = null;
+      }
+      engine = new CanvasEngine({
+        container: freshContainer,
+        canvas: freshImage,
+        targetRect: freshTargetRect ?? undefined,
+        centeredCanvas: true,
+        config: {
+          zoomLevels: DETAIL_ZOOM_LEVELS,
+          initialZoomIndex: DETAIL_VIEWER_CONFIG.initialZoomIndex,
+          pixelsPerCm: DETAIL_VIEWER_CONFIG.pixelsPerCm,
+          padding: DETAIL_VIEWER_CONFIG.padding,
+        },
+        onZoomChange: (zoom, zoomIndex, isAnimating) => {
+          if (zoomIndicator) {
+            zoomIndicator.textContent = `${zoom}x`;
+          }
+          updateButtonStates();
+          if (!isAnimating) {
+            updateQuality();
+          }
+        },
+        onScrollZoom: (direction) => {
+          if (direction === 'in') {
+            engine?.animateZoomIn();
+          } else {
+            engine?.animateZoomOut();
+          }
+        },
+      });
       updateButtonStates();
 
       // Show viewer
-      viewer.classList.add('open');
+      freshViewer.classList.add('open');
       document.body.style.overflow = 'hidden';
 
       // Initial quality indicator
-      if (qualityIndicator) {
-        qualityIndicator.textContent = 'web optimized';
-        qualityIndicator.classList.remove('visible');
+      if (freshQualityIndicator) {
+        freshQualityIndicator.textContent = 'web optimized';
+        freshQualityIndicator.classList.remove('visible');
       }
     };
   }
