@@ -15,6 +15,7 @@ export {
   DETAIL_VIEWER_CONFIG,
   GALLERY_ZOOM_LEVELS,
   DETAIL_ZOOM_LEVELS,
+  ZOOM_CONSTANTS,
 } from './types';
 
 // Size parsing

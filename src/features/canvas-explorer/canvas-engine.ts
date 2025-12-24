@@ -1,10 +1,12 @@
 import type { Camera, CanvasConfig } from './types';
-import { DEFAULT_CONFIG } from './types';
+import { DEFAULT_CONFIG, ZOOM_CONSTANTS } from './types';
 
 export interface CanvasEngineOptions {
   container: HTMLElement;
   canvas: HTMLElement;
   config?: Partial<CanvasConfig>;
+  targetRect?: HTMLElement; // Optional target rect for enhance animation
+  centeredCanvas?: boolean; // True if canvas is already centered by CSS (e.g., flexbox)
   onZoomChange?: (zoom: number, zoomIndex: number, isAnimating: boolean) => void;
   onArtworkClick?: (artworkId: number) => void;
   onScrollZoom?: (direction: 'in' | 'out') => void;
@@ -23,7 +25,8 @@ export class CanvasEngine {
   private isAnimating = false;
   private lastPointerPos = { x: 0, y: 0 };
   private scrollAccumulator = 0;
-  private readonly SCROLL_THRESHOLD = 100; // pixels of scroll to trigger one zoom step
+  private targetRect?: HTMLElement;
+  private centeredCanvas: boolean;
   private onZoomChange?: (zoom: number, zoomIndex: number, isAnimating: boolean) => void;
   private onArtworkClick?: (artworkId: number) => void;
   private onScrollZoom?: (direction: 'in' | 'out') => void;
@@ -32,6 +35,8 @@ export class CanvasEngine {
     this.container = options.container;
     this.canvas = options.canvas;
     this.config = { ...DEFAULT_CONFIG, ...options.config };
+    this.targetRect = options.targetRect;
+    this.centeredCanvas = options.centeredCanvas ?? false;
     this.onZoomChange = options.onZoomChange;
     this.onArtworkClick = options.onArtworkClick;
     this.onScrollZoom = options.onScrollZoom;
@@ -75,7 +80,7 @@ export class CanvasEngine {
 
     this.scrollAccumulator += e.deltaY;
 
-    if (Math.abs(this.scrollAccumulator) >= this.SCROLL_THRESHOLD) {
+    if (Math.abs(this.scrollAccumulator) >= ZOOM_CONSTANTS.SCROLL_THRESHOLD) {
       const direction = this.scrollAccumulator > 0 ? 'out' : 'in';
       this.scrollAccumulator = 0; // Reset accumulator
       this.onScrollZoom?.(direction);
@@ -162,16 +167,23 @@ export class CanvasEngine {
    * Apply current camera state as CSS transform
    */
   private applyTransform(): void {
-    const rect = this.container.getBoundingClientRect();
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
-
-    // Transform origin is container center
-    // We translate the canvas so that camera position is at center
-    const translateX = centerX - this.camera.x * this.camera.zoom;
-    const translateY = centerY - this.camera.y * this.camera.zoom;
-
-    this.canvas.style.transform = `translate(${translateX}px, ${translateY}px) scale(${this.camera.zoom})`;
+    if (this.centeredCanvas) {
+      // For elements already centered by CSS (e.g., flexbox):
+      // Camera (0,0) = no offset, just scale from center
+      // Pan is stored as camera offset, converted to screen pixels
+      const translateX = -this.camera.x * this.camera.zoom;
+      const translateY = -this.camera.y * this.camera.zoom;
+      this.canvas.style.transform = `translate(${translateX}px, ${translateY}px) scale(${this.camera.zoom})`;
+    } else {
+      // For positioned canvases (like Gallery):
+      // Need to center the canvas in viewport, then apply camera offset
+      const rect = this.container.getBoundingClientRect();
+      const centerX = rect.width / 2;
+      const centerY = rect.height / 2;
+      const translateX = centerX - this.camera.x * this.camera.zoom;
+      const translateY = centerY - this.camera.y * this.camera.zoom;
+      this.canvas.style.transform = `translate(${translateX}px, ${translateY}px) scale(${this.camera.zoom})`;
+    }
   }
 
   /**
@@ -238,6 +250,126 @@ export class CanvasEngine {
     this.camera.zoom = this.config.zoomLevels[this.currentZoomIndex];
     this.applyTransform();
     this.onZoomChange?.(this.camera.zoom, this.currentZoomIndex, false);
+  }
+
+  /**
+   * Animate zoom in with target rectangle enhance effect
+   * Returns true if animation started, false if at limit or already animating
+   */
+  public animateZoomIn(): boolean {
+    if (!this.canZoomIn() || this.isAnimating) return false;
+
+    // If no target rect, just apply zoom directly
+    if (!this.targetRect) {
+      this.applyZoomIn();
+      return true;
+    }
+
+    const containerRect = this.container.getBoundingClientRect();
+    const nextZoom = this.config.zoomLevels[this.currentZoomIndex + 1];
+    const zoomRatio = this.camera.zoom / nextZoom;
+    const targetWidth = containerRect.width * zoomRatio;
+    const targetHeight = containerRect.height * zoomRatio;
+
+    // Disable transition for initial positioning
+    this.targetRect.style.setProperty('transition', 'none', 'important');
+    this.targetRect.style.width = `${targetWidth}px`;
+    this.targetRect.style.height = `${targetHeight}px`;
+    this.targetRect.style.left = `${(containerRect.width - targetWidth) / 2}px`;
+    this.targetRect.style.top = `${(containerRect.height - targetHeight) / 2}px`;
+
+    // Force reflow
+    void this.targetRect.offsetHeight;
+
+    // Re-enable transition and show
+    this.targetRect.style.removeProperty('transition');
+    this.targetRect.classList.add('active');
+    this.setAnimating(true);
+
+    // Animate to fill screen
+    requestAnimationFrame(() => {
+      if (!this.targetRect) return;
+      this.targetRect.style.width = `${containerRect.width}px`;
+      this.targetRect.style.height = `${containerRect.height}px`;
+      this.targetRect.style.left = '0px';
+      this.targetRect.style.top = '0px';
+    });
+
+    // After animation, apply zoom and fade out
+    setTimeout(() => {
+      this.applyZoomIn();
+      if (!this.targetRect) return;
+      this.targetRect.classList.remove('active');
+      this.targetRect.classList.add('fade-out');
+
+      setTimeout(() => {
+        if (!this.targetRect) return;
+        this.targetRect.classList.remove('fade-out');
+        this.setAnimating(false);
+      }, ZOOM_CONSTANTS.FADE_DURATION);
+    }, ZOOM_CONSTANTS.ANIMATION_DURATION);
+
+    return true;
+  }
+
+  /**
+   * Animate zoom out with target rectangle enhance effect
+   * Returns true if animation started, false if at limit or already animating
+   */
+  public animateZoomOut(): boolean {
+    if (!this.canZoomOut() || this.isAnimating) return false;
+
+    // If no target rect, just apply zoom directly
+    if (!this.targetRect) {
+      this.applyZoomOut();
+      return true;
+    }
+
+    const containerRect = this.container.getBoundingClientRect();
+    const nextZoom = this.config.zoomLevels[this.currentZoomIndex - 1];
+    const zoomRatio = nextZoom / this.camera.zoom;
+    const targetWidth = containerRect.width * zoomRatio;
+    const targetHeight = containerRect.height * zoomRatio;
+
+    // Disable transition for initial positioning (start fullscreen)
+    this.targetRect.style.setProperty('transition', 'none', 'important');
+    this.targetRect.style.width = `${containerRect.width}px`;
+    this.targetRect.style.height = `${containerRect.height}px`;
+    this.targetRect.style.left = '0px';
+    this.targetRect.style.top = '0px';
+
+    // Force reflow
+    void this.targetRect.offsetHeight;
+
+    // Re-enable transition and show
+    this.targetRect.style.removeProperty('transition');
+    this.targetRect.classList.add('active', 'zoom-out');
+    this.setAnimating(true);
+
+    // Animate to shrink inward
+    requestAnimationFrame(() => {
+      if (!this.targetRect) return;
+      this.targetRect.style.width = `${targetWidth}px`;
+      this.targetRect.style.height = `${targetHeight}px`;
+      this.targetRect.style.left = `${(containerRect.width - targetWidth) / 2}px`;
+      this.targetRect.style.top = `${(containerRect.height - targetHeight) / 2}px`;
+    });
+
+    // After animation, apply zoom and fade out
+    setTimeout(() => {
+      this.applyZoomOut();
+      if (!this.targetRect) return;
+      this.targetRect.classList.remove('active');
+      this.targetRect.classList.add('fade-out');
+
+      setTimeout(() => {
+        if (!this.targetRect) return;
+        this.targetRect.classList.remove('fade-out', 'zoom-out');
+        this.setAnimating(false);
+      }, ZOOM_CONSTANTS.FADE_DURATION);
+    }, ZOOM_CONSTANTS.ANIMATION_DURATION);
+
+    return true;
   }
 
   /**

@@ -62,40 +62,22 @@
 
 <script>
   import type { ImageQuality } from '../../features/canvas-explorer/types';
-  import { DETAIL_ZOOM_LEVELS } from '../../features/canvas-explorer';
+  import { CanvasEngine, DETAIL_ZOOM_LEVELS, DETAIL_VIEWER_CONFIG } from '../../features/canvas-explorer';
 
-  const ANIMATION_DURATION = 300;
+  // State for image quality and URLs (not managed by engine)
+  let currentQuality: ImageQuality | 'original' = 'web_optimized';
+  let imageUrls = { webOptimized: '', highQuality: '', original: '' };
+  let isOpen = false;
 
-  interface DetailViewerState {
-    isOpen: boolean;
-    zoomIndex: number;
-    panX: number;
-    panY: number;
-    isAnimating: boolean;
-    currentQuality: ImageQuality | 'original';
-    imageUrls: {
-      webOptimized: string;
-      highQuality: string;
-      original: string;
-    };
-  }
-
-  let state: DetailViewerState = {
-    isOpen: false,
-    zoomIndex: 1, // Start at 1x
-    panX: 0,
-    panY: 0,
-    isAnimating: false,
-    currentQuality: 'web_optimized',
-    imageUrls: { webOptimized: '', highQuality: '', original: '' },
-  };
-
-  let isDragging = false;
-  let lastPointerPos = { x: 0, y: 0 };
-  let scrollAccumulator = 0;
-  const SCROLL_THRESHOLD = 100;
+  let engine: CanvasEngine | null = null;
 
   function initDetailViewer() {
+    // Clean up previous engine instance
+    if (engine) {
+      engine.destroy();
+      engine = null;
+    }
+
     const viewer = document.getElementById('detail-viewer');
     const backdrop = document.getElementById('detail-viewer-backdrop');
     const container = document.getElementById('detail-viewer-container');
@@ -116,224 +98,18 @@
     closeBtn?.addEventListener('click', closeViewer);
     backdrop?.addEventListener('click', closeViewer);
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && state.isOpen) closeViewer();
+      if (e.key === 'Escape' && isOpen) closeViewer();
     });
 
-    // Button handlers
-    resetBtn?.addEventListener('click', resetView);
-    zoomInBtn?.addEventListener('click', handleZoomIn);
-    zoomOutBtn?.addEventListener('click', handleZoomOut);
-
-    // Pan handlers
-    container.addEventListener('mousedown', handleMouseDown);
-    container.addEventListener('mousemove', handleMouseMove);
-    container.addEventListener('mouseup', handleMouseUp);
-    container.addEventListener('mouseleave', handleMouseUp);
-    container.addEventListener('touchstart', handleTouchStart, { passive: false });
-    container.addEventListener('touchmove', handleTouchMove, { passive: false });
-    container.addEventListener('touchend', handleTouchEnd);
-
-    // Scroll zoom with accumulation
-    container.addEventListener('wheel', handleWheel, { passive: false });
-
-    function handleWheel(e: WheelEvent) {
-      e.preventDefault();
-      if (state.isAnimating) return;
-
-      scrollAccumulator += e.deltaY;
-
-      if (Math.abs(scrollAccumulator) >= SCROLL_THRESHOLD) {
-        if (scrollAccumulator > 0) {
-          handleZoomOut();
-        } else {
-          handleZoomIn();
-        }
-        scrollAccumulator = 0;
-      }
-    }
-
-    function handleMouseDown(e: MouseEvent) {
-      if (e.button !== 0) return;
-      isDragging = true;
-      lastPointerPos = { x: e.clientX, y: e.clientY };
-      container.style.cursor = 'grabbing';
-    }
-
-    function handleMouseMove(e: MouseEvent) {
-      if (!isDragging) return;
-      const dx = e.clientX - lastPointerPos.x;
-      const dy = e.clientY - lastPointerPos.y;
-      state.panX += dx;
-      state.panY += dy;
-      lastPointerPos = { x: e.clientX, y: e.clientY };
-      applyTransform();
-    }
-
-    function handleMouseUp() {
-      isDragging = false;
-      container.style.cursor = 'grab';
-    }
-
-    function handleTouchStart(e: TouchEvent) {
-      e.preventDefault();
-      if (e.touches.length === 1) {
-        isDragging = true;
-        lastPointerPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-      }
-    }
-
-    function handleTouchMove(e: TouchEvent) {
-      e.preventDefault();
-      if (e.touches.length === 1 && isDragging) {
-        const dx = e.touches[0].clientX - lastPointerPos.x;
-        const dy = e.touches[0].clientY - lastPointerPos.y;
-        state.panX += dx;
-        state.panY += dy;
-        lastPointerPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-        applyTransform();
-      }
-    }
-
-    function handleTouchEnd() {
-      isDragging = false;
-    }
-
-    function getCurrentZoom(): number {
-      return DETAIL_ZOOM_LEVELS[state.zoomIndex];
-    }
-
-    function canZoomIn(): boolean {
-      return state.zoomIndex < DETAIL_ZOOM_LEVELS.length - 1 && !state.isAnimating;
-    }
-
-    function canZoomOut(): boolean {
-      return state.zoomIndex > 0 && !state.isAnimating;
-    }
-
     function updateButtonStates() {
-      zoomInBtn?.classList.toggle('disabled', !canZoomIn());
-      zoomOutBtn?.classList.toggle('disabled', !canZoomOut());
-    }
-
-    function handleZoomIn() {
-      if (!canZoomIn() || !targetRect || !container) return;
-
-      const currentZoom = getCurrentZoom();
-      const nextZoom = DETAIL_ZOOM_LEVELS[state.zoomIndex + 1];
-      const containerRect = container.getBoundingClientRect();
-
-      // Calculate target rectangle size
-      const zoomRatio = currentZoom / nextZoom;
-      const targetWidth = containerRect.width * zoomRatio;
-      const targetHeight = containerRect.height * zoomRatio;
-
-      // Disable transition for initial positioning
-      targetRect.style.transition = 'none';
-      targetRect.style.width = `${targetWidth}px`;
-      targetRect.style.height = `${targetHeight}px`;
-      targetRect.style.left = `${(containerRect.width - targetWidth) / 2}px`;
-      targetRect.style.top = `${(containerRect.height - targetHeight) / 2}px`;
-
-      // Force reflow to apply styles immediately
-      targetRect.offsetHeight;
-
-      // Re-enable transition and show
-      targetRect.style.transition = '';
-      targetRect.classList.add('active');
-      state.isAnimating = true;
-      updateButtonStates();
-
-      requestAnimationFrame(() => {
-        targetRect.style.width = `${containerRect.width}px`;
-        targetRect.style.height = `${containerRect.height}px`;
-        targetRect.style.left = '0px';
-        targetRect.style.top = '0px';
-      });
-
-      setTimeout(() => {
-        state.zoomIndex++;
-        applyTransform();
-        updateQuality();
-        targetRect.classList.remove('active');
-        targetRect.classList.add('fade-out');
-
-        setTimeout(() => {
-          targetRect.classList.remove('fade-out');
-          state.isAnimating = false;
-          updateButtonStates();
-        }, 150);
-      }, ANIMATION_DURATION);
-    }
-
-    function handleZoomOut() {
-      if (!canZoomOut() || !targetRect || !container) return;
-
-      const currentZoom = getCurrentZoom();
-      const nextZoom = DETAIL_ZOOM_LEVELS[state.zoomIndex - 1];
-      const containerRect = container.getBoundingClientRect();
-
-      // Calculate target rectangle size
-      const zoomRatio = currentZoom / nextZoom;
-      const targetWidth = containerRect.width * zoomRatio;
-      const targetHeight = containerRect.height * zoomRatio;
-
-      // Disable transition for initial positioning
-      targetRect.style.transition = 'none';
-      targetRect.style.width = `${containerRect.width}px`;
-      targetRect.style.height = `${containerRect.height}px`;
-      targetRect.style.left = '0px';
-      targetRect.style.top = '0px';
-
-      // Force reflow to apply styles immediately
-      targetRect.offsetHeight;
-
-      // Re-enable transition and show
-      targetRect.style.transition = '';
-      targetRect.classList.add('active', 'zoom-out');
-      state.isAnimating = true;
-      updateButtonStates();
-
-      requestAnimationFrame(() => {
-        targetRect.style.width = `${targetWidth}px`;
-        targetRect.style.height = `${targetHeight}px`;
-        targetRect.style.left = `${(containerRect.width - targetWidth) / 2}px`;
-        targetRect.style.top = `${(containerRect.height - targetHeight) / 2}px`;
-      });
-
-      setTimeout(() => {
-        state.zoomIndex--;
-        applyTransform();
-        updateQuality();
-        targetRect.classList.remove('active', 'zoom-out');
-        targetRect.classList.add('fade-out');
-
-        setTimeout(() => {
-          targetRect.classList.remove('fade-out');
-          state.isAnimating = false;
-          updateButtonStates();
-        }, 150);
-      }, ANIMATION_DURATION);
-    }
-
-    function applyTransform() {
-      const zoom = getCurrentZoom();
-      image.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${zoom})`;
-      if (zoomIndicator) {
-        zoomIndicator.textContent = `${zoom}x`;
-      }
-    }
-
-    function resetView() {
-      state.zoomIndex = 1; // 1x
-      state.panX = 0;
-      state.panY = 0;
-      applyTransform();
-      updateQuality();
-      updateButtonStates();
+      if (!engine) return;
+      zoomInBtn?.classList.toggle('disabled', !engine.canZoomIn() || engine.getIsAnimating());
+      zoomOutBtn?.classList.toggle('disabled', !engine.canZoomOut() || engine.getIsAnimating());
     }
 
     function updateQuality() {
-      const zoom = getCurrentZoom();
+      if (!engine) return;
+      const zoom = engine.getZoom();
 
       // Determine required quality based on zoom
       let requiredQuality: ImageQuality | 'original';
@@ -345,19 +121,19 @@
         requiredQuality = 'web_optimized';
       }
 
-      if (requiredQuality === state.currentQuality) return;
+      if (requiredQuality === currentQuality) return;
 
       // Get the URL for the new quality
       let newUrl: string;
       switch (requiredQuality) {
         case 'original':
-          newUrl = state.imageUrls.original;
+          newUrl = imageUrls.original;
           break;
         case 'high_quality':
-          newUrl = state.imageUrls.highQuality;
+          newUrl = imageUrls.highQuality;
           break;
         default:
-          newUrl = state.imageUrls.webOptimized;
+          newUrl = imageUrls.webOptimized;
       }
 
       if (!newUrl || newUrl === image.src) return;
@@ -376,7 +152,7 @@
         requestAnimationFrame(() => {
           image.src = newUrl;
           image.style.opacity = '1';
-          state.currentQuality = requiredQuality;
+          currentQuality = requiredQuality;
           if (qualityIndicator) {
             qualityIndicator.textContent = requiredQuality.replace('_', ' ');
             setTimeout(() => qualityIndicator.classList.remove('visible'), 1500);
@@ -387,10 +163,58 @@
     }
 
     function closeViewer() {
-      state.isOpen = false;
+      isOpen = false;
       viewer.classList.remove('open');
       document.body.style.overflow = '';
+      // Destroy and recreate engine on next open to reset state
+      if (engine) {
+        engine.destroy();
+        engine = null;
+      }
     }
+
+    function createEngine() {
+      // Create a fresh engine instance for this viewing session
+      engine = new CanvasEngine({
+        container,
+        canvas: image, // The image is our "canvas" to transform
+        targetRect: targetRect ?? undefined,
+        centeredCanvas: true, // Image is centered by flexbox CSS
+        config: {
+          zoomLevels: DETAIL_ZOOM_LEVELS,
+          initialZoomIndex: DETAIL_VIEWER_CONFIG.initialZoomIndex,
+          pixelsPerCm: DETAIL_VIEWER_CONFIG.pixelsPerCm,
+          padding: DETAIL_VIEWER_CONFIG.padding,
+        },
+        onZoomChange: (zoom, zoomIndex, isAnimating) => {
+          // Update zoom indicator
+          if (zoomIndicator) {
+            zoomIndicator.textContent = `${zoom}x`;
+          }
+          // Update button states
+          updateButtonStates();
+          // Check for quality upgrades when not animating
+          if (!isAnimating) {
+            updateQuality();
+          }
+        },
+        onScrollZoom: (direction) => {
+          if (direction === 'in') {
+            engine?.animateZoomIn();
+          } else {
+            engine?.animateZoomOut();
+          }
+        },
+      });
+    }
+
+    // Button handlers
+    zoomInBtn?.addEventListener('click', () => engine?.animateZoomIn());
+    zoomOutBtn?.addEventListener('click', () => engine?.animateZoomOut());
+    resetBtn?.addEventListener('click', () => {
+      engine?.reset();
+      updateQuality();
+    });
 
     // Expose open function globally
     (window as any).openDetailViewer = function(artworkData: {
@@ -402,31 +226,29 @@
       highQuality: string;
       original: string;
     }) {
-      state = {
-        isOpen: true,
-        zoomIndex: 1, // Start at 1x
-        panX: 0,
-        panY: 0,
-        isAnimating: false,
-        currentQuality: 'web_optimized',
-        imageUrls: {
-          webOptimized: artworkData.webOptimized,
-          highQuality: artworkData.highQuality,
-          original: artworkData.original,
-        },
+      // Store image URLs for quality upgrades
+      imageUrls = {
+        webOptimized: artworkData.webOptimized,
+        highQuality: artworkData.highQuality,
+        original: artworkData.original,
       };
+      currentQuality = 'web_optimized';
+      isOpen = true;
 
       // Set image and info
       image.src = artworkData.webOptimized;
       image.alt = artworkData.title;
+      // Reset image transform before creating engine
+      image.style.transform = '';
+
       if (titleEl) titleEl.textContent = artworkData.title;
       if (metaEl) {
         const parts = [artworkData.date, artworkData.size, artworkData.materials].filter(Boolean);
         metaEl.textContent = parts.join(' · ');
       }
 
-      // Reset transform
-      applyTransform();
+      // Create fresh engine for this viewing session
+      createEngine();
       updateButtonStates();
 
       // Show viewer

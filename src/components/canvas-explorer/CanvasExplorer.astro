@@ -52,8 +52,6 @@ const { artworks } = Astro.props;
 <script>
   import { CanvasEngine, ImageLoader, DEFAULT_CONFIG, GALLERY_ZOOM_LEVELS } from '../../features/canvas-explorer';
 
-  const ANIMATION_DURATION = 300; // ms
-
   let engine: CanvasEngine | null = null;
   let imageLoader: ImageLoader | null = null;
 
@@ -80,10 +78,11 @@ const { artworks } = Astro.props;
 
     if (!container || !canvas) return;
 
-    // Initialize canvas engine
+    // Initialize canvas engine with target rect for animations
     engine = new CanvasEngine({
       container,
       canvas,
+      targetRect: targetRect ?? undefined,
       config: {
         zoomLevels: GALLERY_ZOOM_LEVELS,
         initialZoomIndex: 2, // 0.5x
@@ -115,9 +114,9 @@ const { artworks } = Astro.props;
       },
       onScrollZoom: (direction) => {
         if (direction === 'in') {
-          handleZoomIn();
+          engine?.animateZoomIn();
         } else {
-          handleZoomOut();
+          engine?.animateZoomOut();
         }
       },
     });
@@ -140,129 +139,10 @@ const { artworks } = Astro.props;
       }
     }
 
-    // Zoom in with enhance effect
-    function handleZoomIn() {
-      if (!engine || !targetRect) return;
-      if (!engine.canZoomIn() || engine.getIsAnimating()) return;
-
-      // Use the canvas-explorer element for dimensions (targetRect's positioning parent)
-      const explorer = document.getElementById('canvas-explorer');
-      if (!explorer) return;
-      const explorerRect = explorer.getBoundingClientRect();
-
-      // Calculate target dimensions ourselves (engine methods use wrong container)
-      const currentZoom = engine.getZoom();
-      const zoomLevels = engine.getZoomLevels();
-      const currentIndex = engine.getZoomIndex();
-      const nextZoom = zoomLevels[currentIndex + 1];
-      const zoomRatio = currentZoom / nextZoom;
-      const targetDimensions = {
-        width: explorerRect.width * zoomRatio,
-        height: explorerRect.height * zoomRatio,
-      };
-
-      // Disable transition for initial positioning
-      targetRect.style.setProperty('transition', 'none', 'important');
-      targetRect.style.width = `${targetDimensions.width}px`;
-      targetRect.style.height = `${targetDimensions.height}px`;
-      targetRect.style.left = `${(explorerRect.width - targetDimensions.width) / 2}px`;
-      targetRect.style.top = `${(explorerRect.height - targetDimensions.height) / 2}px`;
-
-      // Force reflow to apply styles immediately
-      void targetRect.offsetHeight;
-
-      // Re-enable transition and show rectangle
-      targetRect.style.removeProperty('transition');
-      targetRect.classList.add('active');
-      engine.setAnimating(true);
-
-      // Animate to fill screen
-      requestAnimationFrame(() => {
-        targetRect.style.width = `${explorerRect.width}px`;
-        targetRect.style.height = `${explorerRect.height}px`;
-        targetRect.style.left = '0px';
-        targetRect.style.top = '0px';
-      });
-
-      // After animation, apply zoom and hide
-      setTimeout(() => {
-        engine?.applyZoomIn();
-        targetRect.classList.remove('active');
-        targetRect.classList.add('fade-out');
-
-        setTimeout(() => {
-          targetRect.classList.remove('fade-out');
-          engine?.setAnimating(false);
-        }, 150);
-      }, ANIMATION_DURATION);
-    }
-
-    // Zoom out with enhance effect
-    function handleZoomOut() {
-      if (!engine || !targetRect) return;
-      if (!engine.canZoomOut() || engine.getIsAnimating()) return;
-
-      // Use the canvas-explorer element for dimensions (targetRect's positioning parent)
-      const explorer = document.getElementById('canvas-explorer');
-      if (!explorer) return;
-      const explorerRect = explorer.getBoundingClientRect();
-
-      // Calculate target dimensions ourselves (engine.zoomOut uses wrong container)
-      const currentZoom = engine.getZoom();
-      const zoomLevels = engine.getZoomLevels();
-      const currentIndex = engine.getZoomIndex();
-      const nextZoom = zoomLevels[currentIndex - 1];
-      // For zoom out, we want a smaller rectangle (nextZoom/currentZoom < 1)
-      const zoomRatio = nextZoom / currentZoom;
-      const targetDimensions = {
-        width: explorerRect.width * zoomRatio,
-        height: explorerRect.height * zoomRatio,
-      };
-
-      // Disable transition for initial positioning
-      // Start fullscreen (representing current view)
-      targetRect.style.setProperty('transition', 'none', 'important');
-      targetRect.style.width = `${explorerRect.width}px`;
-      targetRect.style.height = `${explorerRect.height}px`;
-      targetRect.style.left = '0px';
-      targetRect.style.top = '0px';
-
-      // Force reflow to apply styles immediately
-      void targetRect.offsetHeight;
-
-      // Re-enable transition and show rectangle
-      targetRect.style.removeProperty('transition');
-      targetRect.classList.add('active', 'zoom-out');
-      engine.setAnimating(true);
-
-      // Animate to shrink inward (showing we're "pulling back")
-      requestAnimationFrame(() => {
-        targetRect.style.width = `${targetDimensions.width}px`;
-        targetRect.style.height = `${targetDimensions.height}px`;
-        targetRect.style.left = `${(explorerRect.width - targetDimensions.width) / 2}px`;
-        targetRect.style.top = `${(explorerRect.height - targetDimensions.height) / 2}px`;
-      });
-
-      // After animation, apply zoom and hide
-      setTimeout(() => {
-        engine?.applyZoomOut();
-        // Add fade-out first, keep zoom-out for color until fully faded
-        targetRect.classList.remove('active');
-        targetRect.classList.add('fade-out');
-
-        setTimeout(() => {
-          targetRect.classList.remove('fade-out', 'zoom-out');
-          engine?.setAnimating(false);
-        }, 150);
-      }, ANIMATION_DURATION);
-    }
-
-    // Button handlers
-    zoomInButton?.addEventListener('click', handleZoomIn);
-    zoomOutButton?.addEventListener('click', handleZoomOut);
-    resetButton?.addEventListener('click', () => {
-      engine?.reset();
-    });
+    // Button handlers - now use engine's animation methods directly
+    zoomInButton?.addEventListener('click', () => engine?.animateZoomIn());
+    zoomOutButton?.addEventListener('click', () => engine?.animateZoomOut());
+    resetButton?.addEventListener('click', () => engine?.reset());
 
     // Open detail viewer for an artwork
     function openDetailViewer(artworkId: number) {

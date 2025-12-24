@@ -85,3 +85,12 @@ export const DETAIL_VIEWER_CONFIG: CanvasConfig = {
   pixelsPerCm: 10,
   padding: 0,
 };
+
+/**
+ * Shared constants for zoom behavior
+ */
+export const ZOOM_CONSTANTS = {
+  SCROLL_THRESHOLD: 100, // pixels of scroll to trigger one zoom step
+  ANIMATION_DURATION: 300, // ms for zoom animation
+  FADE_DURATION: 150, // ms for rectangle fade out
+} as const;
