@@ -20,6 +20,12 @@
     <!-- Targeting Rectangle for "Enhance" Effect -->
     <div class="detail-viewer__target-rect" id="detail-viewer-target-rect"></div>
 
+    <!-- Center Crosshair -->
+    <div class="detail-viewer__crosshair">
+      <div class="detail-viewer__crosshair-h"></div>
+      <div class="detail-viewer__crosshair-v"></div>
+    </div>
+
     <div class="detail-viewer__ui">
       <button class="detail-viewer__close" id="detail-viewer-close" aria-label="Close">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -323,6 +329,38 @@
     transform-origin: center center;
     user-select: none;
     -webkit-user-drag: none;
+  }
+
+  // Center crosshair
+  .detail-viewer__crosshair {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 40;
+  }
+
+  .detail-viewer__crosshair-h,
+  .detail-viewer__crosshair-v {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.5);
+  }
+
+  .detail-viewer__crosshair-h {
+    width: 20px;
+    height: 2px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .detail-viewer__crosshair-v {
+    width: 2px;
+    height: 20px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
   }
 
   // Targeting rectangle for "Enhance" effect

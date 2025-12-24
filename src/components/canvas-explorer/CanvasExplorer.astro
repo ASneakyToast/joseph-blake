@@ -20,6 +20,12 @@ const { artworks } = Astro.props;
   <!-- Targeting Rectangle for "Enhance" Effect -->
   <div class="zoom-target-rect" id="zoom-target-rect"></div>
 
+  <!-- Center Crosshair -->
+  <div class="center-crosshair">
+    <div class="crosshair-h"></div>
+    <div class="crosshair-v"></div>
+  </div>
+
   <!-- UI Elements -->
   <div class="canvas-ui">
     <button class="zoom-button" id="reset-button" title="Reset view">
@@ -214,6 +220,38 @@ const { artworks } = Astro.props;
     position: relative;
     transform-origin: 0 0;
     will-change: transform;
+  }
+
+  // Center crosshair
+  .center-crosshair {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 40;
+  }
+
+  .crosshair-h,
+  .crosshair-v {
+    position: absolute;
+    background: rgba(0, 0, 0, 0.3);
+  }
+
+  .crosshair-h {
+    width: 20px;
+    height: 2px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .crosshair-v {
+    width: 2px;
+    height: 20px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
   }
 
   // Targeting rectangle for "Enhance" effect
