@@ -113,6 +113,13 @@ const { artworks } = Astro.props;
       onArtworkClick: (artworkId) => {
         openDetailViewer(artworkId);
       },
+      onScrollZoom: (direction) => {
+        if (direction === 'in') {
+          handleZoomIn();
+        } else {
+          handleZoomOut();
+        }
+      },
     });
 
     // Initialize image loader with gallery-capped quality (web_optimized max)

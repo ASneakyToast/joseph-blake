@@ -92,6 +92,8 @@
 
   let isDragging = false;
   let lastPointerPos = { x: 0, y: 0 };
+  let scrollAccumulator = 0;
+  const SCROLL_THRESHOLD = 100;
 
   function initDetailViewer() {
     const viewer = document.getElementById('detail-viewer');
@@ -122,7 +124,7 @@
     zoomInBtn?.addEventListener('click', handleZoomIn);
     zoomOutBtn?.addEventListener('click', handleZoomOut);
 
-    // Pan handlers (drag only, no scroll/pinch zoom)
+    // Pan handlers
     container.addEventListener('mousedown', handleMouseDown);
     container.addEventListener('mousemove', handleMouseMove);
     container.addEventListener('mouseup', handleMouseUp);
@@ -130,6 +132,25 @@
     container.addEventListener('touchstart', handleTouchStart, { passive: false });
     container.addEventListener('touchmove', handleTouchMove, { passive: false });
     container.addEventListener('touchend', handleTouchEnd);
+
+    // Scroll zoom with accumulation
+    container.addEventListener('wheel', handleWheel, { passive: false });
+
+    function handleWheel(e: WheelEvent) {
+      e.preventDefault();
+      if (state.isAnimating) return;
+
+      scrollAccumulator += e.deltaY;
+
+      if (Math.abs(scrollAccumulator) >= SCROLL_THRESHOLD) {
+        if (scrollAccumulator > 0) {
+          handleZoomOut();
+        } else {
+          handleZoomIn();
+        }
+        scrollAccumulator = 0;
+      }
+    }
 
     function handleMouseDown(e: MouseEvent) {
       if (e.button !== 0) return;

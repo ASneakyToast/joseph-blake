@@ -7,6 +7,7 @@ export interface CanvasEngineOptions {
   config?: Partial<CanvasConfig>;
   onZoomChange?: (zoom: number, zoomIndex: number, isAnimating: boolean) => void;
   onArtworkClick?: (artworkId: number) => void;
+  onScrollZoom?: (direction: 'in' | 'out') => void;
 }
 
 /**
@@ -21,8 +22,11 @@ export class CanvasEngine {
   private isDragging = false;
   private isAnimating = false;
   private lastPointerPos = { x: 0, y: 0 };
+  private scrollAccumulator = 0;
+  private readonly SCROLL_THRESHOLD = 100; // pixels of scroll to trigger one zoom step
   private onZoomChange?: (zoom: number, zoomIndex: number, isAnimating: boolean) => void;
   private onArtworkClick?: (artworkId: number) => void;
+  private onScrollZoom?: (direction: 'in' | 'out') => void;
 
   constructor(options: CanvasEngineOptions) {
     this.container = options.container;
@@ -30,6 +34,7 @@ export class CanvasEngine {
     this.config = { ...DEFAULT_CONFIG, ...options.config };
     this.onZoomChange = options.onZoomChange;
     this.onArtworkClick = options.onArtworkClick;
+    this.onScrollZoom = options.onScrollZoom;
 
     this.currentZoomIndex = this.config.initialZoomIndex;
     this.camera = {
@@ -43,13 +48,16 @@ export class CanvasEngine {
   }
 
   private bindEvents(): void {
-    // Mouse events - only drag for panning (no wheel zoom)
+    // Mouse events - drag for panning
     this.container.addEventListener('mousedown', this.handleMouseDown.bind(this));
     this.container.addEventListener('mousemove', this.handleMouseMove.bind(this));
     this.container.addEventListener('mouseup', this.handleMouseUp.bind(this));
     this.container.addEventListener('mouseleave', this.handleMouseUp.bind(this));
 
-    // Touch events - only single finger for panning (no pinch zoom)
+    // Wheel event - scroll to zoom with accumulation
+    this.container.addEventListener('wheel', this.handleWheel.bind(this), { passive: false });
+
+    // Touch events - single finger for panning (no pinch zoom yet)
     this.container.addEventListener('touchstart', this.handleTouchStart.bind(this), { passive: false });
     this.container.addEventListener('touchmove', this.handleTouchMove.bind(this), { passive: false });
     this.container.addEventListener('touchend', this.handleTouchEnd.bind(this));
@@ -59,6 +67,19 @@ export class CanvasEngine {
 
     // Prevent context menu on long press
     this.container.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  private handleWheel(e: WheelEvent): void {
+    e.preventDefault();
+    if (this.isAnimating) return;
+
+    this.scrollAccumulator += e.deltaY;
+
+    if (Math.abs(this.scrollAccumulator) >= this.SCROLL_THRESHOLD) {
+      const direction = this.scrollAccumulator > 0 ? 'out' : 'in';
+      this.scrollAccumulator = 0; // Reset accumulator
+      this.onScrollZoom?.(direction);
+    }
   }
 
   private handleMouseDown(e: MouseEvent): void {
