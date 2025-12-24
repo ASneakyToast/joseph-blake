@@ -51,20 +51,37 @@ export interface BoundingBox {
 export type ImageQuality = 'thumbnail' | 'web_optimized' | 'high_quality';
 
 /**
+ * Predefined zoom levels for gallery canvas
+ */
+export const GALLERY_ZOOM_LEVELS = [0.1, 0.25, 0.5, 1, 2, 4] as const;
+export type GalleryZoomLevel = (typeof GALLERY_ZOOM_LEVELS)[number];
+
+/**
+ * Predefined zoom levels for detail viewer (extended range)
+ */
+export const DETAIL_ZOOM_LEVELS = [0.5, 1, 2, 4, 8, 16] as const;
+export type DetailZoomLevel = (typeof DETAIL_ZOOM_LEVELS)[number];
+
+/**
  * Configuration for the canvas explorer
  */
 export interface CanvasConfig {
-  minZoom: number;
-  maxZoom: number;
-  initialZoom: number;
+  zoomLevels: readonly number[];
+  initialZoomIndex: number;
   pixelsPerCm: number; // at zoom level 1
   padding: number; // minimum gap between artworks in pixels
 }
 
 export const DEFAULT_CONFIG: CanvasConfig = {
-  minZoom: 0.1,
-  maxZoom: 5,
-  initialZoom: 0.5,
+  zoomLevels: GALLERY_ZOOM_LEVELS,
+  initialZoomIndex: 2, // 0.5x
   pixelsPerCm: 10,
   padding: 50,
+};
+
+export const DETAIL_VIEWER_CONFIG: CanvasConfig = {
+  zoomLevels: DETAIL_ZOOM_LEVELS,
+  initialZoomIndex: 1, // 1x
+  pixelsPerCm: 10,
+  padding: 0,
 };

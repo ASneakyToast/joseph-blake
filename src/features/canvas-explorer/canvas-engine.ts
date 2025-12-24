@@ -5,22 +5,23 @@ export interface CanvasEngineOptions {
   container: HTMLElement;
   canvas: HTMLElement;
   config?: Partial<CanvasConfig>;
-  onZoomChange?: (zoom: number) => void;
+  onZoomChange?: (zoom: number, zoomIndex: number, isAnimating: boolean) => void;
   onArtworkClick?: (artworkId: number) => void;
 }
 
 /**
- * Canvas pan/zoom engine using CSS transforms
+ * Canvas pan/zoom engine using CSS transforms with stepped zoom levels
  */
 export class CanvasEngine {
   private container: HTMLElement;
   private canvas: HTMLElement;
   private config: CanvasConfig;
   private camera: Camera;
+  private currentZoomIndex: number;
   private isDragging = false;
+  private isAnimating = false;
   private lastPointerPos = { x: 0, y: 0 };
-  private lastPinchDistance = 0;
-  private onZoomChange?: (zoom: number) => void;
+  private onZoomChange?: (zoom: number, zoomIndex: number, isAnimating: boolean) => void;
   private onArtworkClick?: (artworkId: number) => void;
 
   constructor(options: CanvasEngineOptions) {
@@ -30,10 +31,11 @@ export class CanvasEngine {
     this.onZoomChange = options.onZoomChange;
     this.onArtworkClick = options.onArtworkClick;
 
+    this.currentZoomIndex = this.config.initialZoomIndex;
     this.camera = {
       x: 0,
       y: 0,
-      zoom: this.config.initialZoom,
+      zoom: this.config.zoomLevels[this.currentZoomIndex],
     };
 
     this.bindEvents();
@@ -41,15 +43,13 @@ export class CanvasEngine {
   }
 
   private bindEvents(): void {
-    // Mouse events
-    this.container.addEventListener('wheel', this.handleWheel.bind(this), { passive: false });
+    // Mouse events - only drag for panning (no wheel zoom)
     this.container.addEventListener('mousedown', this.handleMouseDown.bind(this));
     this.container.addEventListener('mousemove', this.handleMouseMove.bind(this));
     this.container.addEventListener('mouseup', this.handleMouseUp.bind(this));
     this.container.addEventListener('mouseleave', this.handleMouseUp.bind(this));
-    this.container.addEventListener('dblclick', this.handleDoubleClick.bind(this));
 
-    // Touch events
+    // Touch events - only single finger for panning (no pinch zoom)
     this.container.addEventListener('touchstart', this.handleTouchStart.bind(this), { passive: false });
     this.container.addEventListener('touchmove', this.handleTouchMove.bind(this), { passive: false });
     this.container.addEventListener('touchend', this.handleTouchEnd.bind(this));
@@ -59,18 +59,6 @@ export class CanvasEngine {
 
     // Prevent context menu on long press
     this.container.addEventListener('contextmenu', (e) => e.preventDefault());
-  }
-
-  private handleWheel(e: WheelEvent): void {
-    e.preventDefault();
-
-    const rect = this.container.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-
-    // Zoom factor based on scroll delta
-    const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
-    this.zoomAt(mouseX, mouseY, zoomFactor);
   }
 
   private handleMouseDown(e: MouseEvent): void {
@@ -99,15 +87,6 @@ export class CanvasEngine {
     this.container.style.cursor = 'grab';
   }
 
-  private handleDoubleClick(e: MouseEvent): void {
-    const rect = this.container.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-
-    // Zoom in by 2x at the click point
-    this.zoomAt(mouseX, mouseY, 2);
-  }
-
   private handleTouchStart(e: TouchEvent): void {
     e.preventDefault();
 
@@ -117,11 +96,8 @@ export class CanvasEngine {
         x: e.touches[0].clientX,
         y: e.touches[0].clientY,
       };
-    } else if (e.touches.length === 2) {
-      this.isDragging = false;
-      this.lastPinchDistance = this.getPinchDistance(e.touches);
-      this.lastPointerPos = this.getPinchCenter(e.touches);
     }
+    // Ignore multi-touch (no pinch zoom)
   }
 
   private handleTouchMove(e: TouchEvent): void {
@@ -139,27 +115,6 @@ export class CanvasEngine {
         y: e.touches[0].clientY,
       };
       this.applyTransform();
-    } else if (e.touches.length === 2) {
-      const newDistance = this.getPinchDistance(e.touches);
-      const newCenter = this.getPinchCenter(e.touches);
-
-      // Calculate zoom
-      const zoomFactor = newDistance / this.lastPinchDistance;
-      const rect = this.container.getBoundingClientRect();
-      this.zoomAt(
-        newCenter.x - rect.left,
-        newCenter.y - rect.top,
-        zoomFactor
-      );
-
-      // Also pan
-      const dx = newCenter.x - this.lastPointerPos.x;
-      const dy = newCenter.y - this.lastPointerPos.y;
-      this.camera.x -= dx / this.camera.zoom;
-      this.camera.y -= dy / this.camera.zoom;
-
-      this.lastPinchDistance = newDistance;
-      this.lastPointerPos = newCenter;
     }
   }
 
@@ -182,47 +137,6 @@ export class CanvasEngine {
     }
   }
 
-  private getPinchDistance(touches: TouchList): number {
-    return Math.hypot(
-      touches[0].clientX - touches[1].clientX,
-      touches[0].clientY - touches[1].clientY
-    );
-  }
-
-  private getPinchCenter(touches: TouchList): { x: number; y: number } {
-    return {
-      x: (touches[0].clientX + touches[1].clientX) / 2,
-      y: (touches[0].clientY + touches[1].clientY) / 2,
-    };
-  }
-
-  /**
-   * Zoom centered on a specific screen point
-   */
-  private zoomAt(screenX: number, screenY: number, factor: number): void {
-    const rect = this.container.getBoundingClientRect();
-    const containerCenterX = rect.width / 2;
-    const containerCenterY = rect.height / 2;
-
-    // Convert screen point to canvas coordinates before zoom
-    const canvasX = this.camera.x + (screenX - containerCenterX) / this.camera.zoom;
-    const canvasY = this.camera.y + (screenY - containerCenterY) / this.camera.zoom;
-
-    // Apply zoom with limits
-    const newZoom = Math.max(
-      this.config.minZoom,
-      Math.min(this.config.maxZoom, this.camera.zoom * factor)
-    );
-
-    // Adjust camera to keep the point under cursor
-    this.camera.x = canvasX - (screenX - containerCenterX) / newZoom;
-    this.camera.y = canvasY - (screenY - containerCenterY) / newZoom;
-    this.camera.zoom = newZoom;
-
-    this.applyTransform();
-    this.onZoomChange?.(newZoom);
-  }
-
   /**
    * Apply current camera state as CSS transform
    */
@@ -240,16 +154,98 @@ export class CanvasEngine {
   }
 
   /**
+   * Zoom in to the next level
+   * Returns the target rectangle dimensions for the enhance effect
+   */
+  public zoomIn(): { width: number; height: number } | null {
+    if (this.isAnimating) return null;
+    if (this.currentZoomIndex >= this.config.zoomLevels.length - 1) return null;
+
+    const nextIndex = this.currentZoomIndex + 1;
+    const nextZoom = this.config.zoomLevels[nextIndex];
+    const currentZoom = this.camera.zoom;
+
+    // Calculate target rectangle size (what area will fill the viewport after zoom)
+    const rect = this.container.getBoundingClientRect();
+    const zoomRatio = currentZoom / nextZoom;
+    const targetWidth = rect.width * zoomRatio;
+    const targetHeight = rect.height * zoomRatio;
+
+    return { width: targetWidth, height: targetHeight };
+  }
+
+  /**
+   * Zoom out to the previous level
+   * Returns the target rectangle dimensions for the enhance effect
+   */
+  public zoomOut(): { width: number; height: number } | null {
+    if (this.isAnimating) return null;
+    if (this.currentZoomIndex <= 0) return null;
+
+    const nextIndex = this.currentZoomIndex - 1;
+    const nextZoom = this.config.zoomLevels[nextIndex];
+    const currentZoom = this.camera.zoom;
+
+    // Calculate how much smaller the current view will appear
+    const rect = this.container.getBoundingClientRect();
+    const zoomRatio = currentZoom / nextZoom;
+    const targetWidth = rect.width * zoomRatio;
+    const targetHeight = rect.height * zoomRatio;
+
+    return { width: targetWidth, height: targetHeight };
+  }
+
+  /**
+   * Apply the zoom after animation completes
+   */
+  public applyZoomIn(): void {
+    if (this.currentZoomIndex >= this.config.zoomLevels.length - 1) return;
+
+    this.currentZoomIndex++;
+    this.camera.zoom = this.config.zoomLevels[this.currentZoomIndex];
+    this.applyTransform();
+    this.onZoomChange?.(this.camera.zoom, this.currentZoomIndex, false);
+  }
+
+  /**
+   * Apply the zoom out after animation completes
+   */
+  public applyZoomOut(): void {
+    if (this.currentZoomIndex <= 0) return;
+
+    this.currentZoomIndex--;
+    this.camera.zoom = this.config.zoomLevels[this.currentZoomIndex];
+    this.applyTransform();
+    this.onZoomChange?.(this.camera.zoom, this.currentZoomIndex, false);
+  }
+
+  /**
+   * Set animating state (to prevent multiple zooms)
+   */
+  public setAnimating(isAnimating: boolean): void {
+    this.isAnimating = isAnimating;
+    this.onZoomChange?.(this.camera.zoom, this.currentZoomIndex, isAnimating);
+  }
+
+  /**
+   * Check if currently animating
+   */
+  public getIsAnimating(): boolean {
+    return this.isAnimating;
+  }
+
+  /**
    * Reset camera to initial position
    */
   public reset(): void {
+    this.currentZoomIndex = this.config.initialZoomIndex;
     this.camera = {
       x: 0,
       y: 0,
-      zoom: this.config.initialZoom,
+      zoom: this.config.zoomLevels[this.currentZoomIndex],
     };
     this.applyTransform();
-    this.onZoomChange?.(this.camera.zoom);
+    this.onZoomChange?.(this.camera.zoom, this.currentZoomIndex, false);
   }
 
   /**
@@ -260,19 +256,31 @@ export class CanvasEngine {
   }
 
   /**
-   * Set camera position
+   * Get current zoom index
    */
-  public setCamera(x: number, y: number, zoom?: number): void {
-    this.camera.x = x;
-    this.camera.y = y;
-    if (zoom !== undefined) {
-      this.camera.zoom = Math.max(
-        this.config.minZoom,
-        Math.min(this.config.maxZoom, zoom)
-      );
-    }
-    this.applyTransform();
-    this.onZoomChange?.(this.camera.zoom);
+  public getZoomIndex(): number {
+    return this.currentZoomIndex;
+  }
+
+  /**
+   * Check if can zoom in
+   */
+  public canZoomIn(): boolean {
+    return this.currentZoomIndex < this.config.zoomLevels.length - 1;
+  }
+
+  /**
+   * Check if can zoom out
+   */
+  public canZoomOut(): boolean {
+    return this.currentZoomIndex > 0;
+  }
+
+  /**
+   * Get zoom levels array
+   */
+  public getZoomLevels(): readonly number[] {
+    return this.config.zoomLevels;
   }
 
   /**

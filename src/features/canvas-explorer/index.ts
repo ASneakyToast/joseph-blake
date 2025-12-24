@@ -7,8 +7,15 @@ export type {
   BoundingBox,
   ImageQuality,
   CanvasConfig,
+  GalleryZoomLevel,
+  DetailZoomLevel,
 } from './types';
-export { DEFAULT_CONFIG } from './types';
+export {
+  DEFAULT_CONFIG,
+  DETAIL_VIEWER_CONFIG,
+  GALLERY_ZOOM_LEVELS,
+  DETAIL_ZOOM_LEVELS,
+} from './types';
 
 // Size parsing
 export { parseArtworkSize, getSizeOrDefault, DEFAULT_SIZE } from './size-parser';

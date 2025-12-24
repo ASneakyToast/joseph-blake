@@ -18,4 +18,15 @@ const positionedArtworks = computeCanvasLayout(artworks);
   body:has(.canvas-explorer) {
     overflow: hidden;
   }
+
+  /* Remove header margin on explore page for full-bleed canvas */
+  body:has(.canvas-explorer) .header {
+    margin-bottom: 0 !important;
+  }
+
+  /* Ensure full-height container takes remaining space */
+  body:has(.canvas-explorer) .full-height {
+    height: calc(100vh - 60px) !important;
+    height: calc(100dvh - 60px) !important;
+  }
 </style>

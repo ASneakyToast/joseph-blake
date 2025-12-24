@@ -1,6 +1,6 @@
 ---
 // DetailViewer - Modal overlay for deep zoom on single artwork
-// Populated via JavaScript when artwork is clicked
+// Uses stepped zoom with "enhance" effect like the gallery
 ---
 
 <div class="detail-viewer" id="detail-viewer">
@@ -17,6 +17,9 @@
       />
     </div>
 
+    <!-- Targeting Rectangle for "Enhance" Effect -->
+    <div class="detail-viewer__target-rect" id="detail-viewer-target-rect"></div>
+
     <div class="detail-viewer__ui">
       <button class="detail-viewer__close" id="detail-viewer-close" aria-label="Close">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -30,11 +33,22 @@
       </div>
 
       <div class="detail-viewer__controls">
-        <div class="detail-viewer__zoom-indicator" id="detail-viewer-zoom">1.0x</div>
-        <button class="detail-viewer__reset" id="detail-viewer-reset" title="Reset zoom">
+        <button class="detail-viewer__btn" id="detail-viewer-reset" title="Reset zoom">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
             <path d="M3 3v5h5" />
+          </svg>
+        </button>
+        <button class="detail-viewer__btn" id="detail-viewer-zoom-out" title="Zoom out">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+        </button>
+        <div class="detail-viewer__zoom-indicator" id="detail-viewer-zoom">1x</div>
+        <button class="detail-viewer__btn" id="detail-viewer-zoom-in" title="Zoom in">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
           </svg>
         </button>
       </div>
@@ -48,12 +62,16 @@
 
 <script>
   import type { ImageQuality } from '../../features/canvas-explorer/types';
+  import { DETAIL_ZOOM_LEVELS } from '../../features/canvas-explorer';
+
+  const ANIMATION_DURATION = 300;
 
   interface DetailViewerState {
     isOpen: boolean;
-    zoom: number;
+    zoomIndex: number;
     panX: number;
     panY: number;
+    isAnimating: boolean;
     currentQuality: ImageQuality | 'original';
     imageUrls: {
       webOptimized: string;
@@ -62,22 +80,18 @@
     };
   }
 
-  const MIN_ZOOM = 0.5;
-  const MAX_ZOOM = 10;
-  const INITIAL_ZOOM = 1;
-
   let state: DetailViewerState = {
     isOpen: false,
-    zoom: INITIAL_ZOOM,
+    zoomIndex: 1, // Start at 1x
     panX: 0,
     panY: 0,
+    isAnimating: false,
     currentQuality: 'web_optimized',
     imageUrls: { webOptimized: '', highQuality: '', original: '' },
   };
 
   let isDragging = false;
   let lastPointerPos = { x: 0, y: 0 };
-  let lastPinchDistance = 0;
 
   function initDetailViewer() {
     const viewer = document.getElementById('detail-viewer');
@@ -86,10 +100,13 @@
     const image = document.getElementById('detail-viewer-image') as HTMLImageElement;
     const closeBtn = document.getElementById('detail-viewer-close');
     const resetBtn = document.getElementById('detail-viewer-reset');
+    const zoomInBtn = document.getElementById('detail-viewer-zoom-in');
+    const zoomOutBtn = document.getElementById('detail-viewer-zoom-out');
     const zoomIndicator = document.getElementById('detail-viewer-zoom');
     const qualityIndicator = document.getElementById('detail-viewer-quality');
     const titleEl = document.getElementById('detail-viewer-title');
     const metaEl = document.getElementById('detail-viewer-meta');
+    const targetRect = document.getElementById('detail-viewer-target-rect');
 
     if (!viewer || !container || !image) return;
 
@@ -100,11 +117,12 @@
       if (e.key === 'Escape' && state.isOpen) closeViewer();
     });
 
-    // Reset handler
+    // Button handlers
     resetBtn?.addEventListener('click', resetView);
+    zoomInBtn?.addEventListener('click', handleZoomIn);
+    zoomOutBtn?.addEventListener('click', handleZoomOut);
 
-    // Pan/zoom handlers
-    container.addEventListener('wheel', handleWheel, { passive: false });
+    // Pan handlers (drag only, no scroll/pinch zoom)
     container.addEventListener('mousedown', handleMouseDown);
     container.addEventListener('mousemove', handleMouseMove);
     container.addEventListener('mouseup', handleMouseUp);
@@ -112,16 +130,6 @@
     container.addEventListener('touchstart', handleTouchStart, { passive: false });
     container.addEventListener('touchmove', handleTouchMove, { passive: false });
     container.addEventListener('touchend', handleTouchEnd);
-    container.addEventListener('dblclick', handleDoubleClick);
-
-    function handleWheel(e: WheelEvent) {
-      e.preventDefault();
-      const rect = container.getBoundingClientRect();
-      const mouseX = e.clientX - rect.left - rect.width / 2;
-      const mouseY = e.clientY - rect.top - rect.height / 2;
-      const factor = e.deltaY > 0 ? 0.9 : 1.1;
-      zoomAt(mouseX, mouseY, factor);
-    }
 
     function handleMouseDown(e: MouseEvent) {
       if (e.button !== 0) return;
@@ -150,10 +158,6 @@
       if (e.touches.length === 1) {
         isDragging = true;
         lastPointerPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-      } else if (e.touches.length === 2) {
-        isDragging = false;
-        lastPinchDistance = getPinchDistance(e.touches);
-        lastPointerPos = getPinchCenter(e.touches);
       }
     }
 
@@ -166,23 +170,6 @@
         state.panY += dy;
         lastPointerPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
         applyTransform();
-      } else if (e.touches.length === 2) {
-        const newDistance = getPinchDistance(e.touches);
-        const newCenter = getPinchCenter(e.touches);
-        const factor = newDistance / lastPinchDistance;
-
-        const rect = container.getBoundingClientRect();
-        const centerX = newCenter.x - rect.left - rect.width / 2;
-        const centerY = newCenter.y - rect.top - rect.height / 2;
-        zoomAt(centerX, centerY, factor);
-
-        const dx = newCenter.x - lastPointerPos.x;
-        const dy = newCenter.y - lastPointerPos.y;
-        state.panX += dx;
-        state.panY += dy;
-
-        lastPinchDistance = newDistance;
-        lastPointerPos = newCenter;
       }
     }
 
@@ -190,61 +177,148 @@
       isDragging = false;
     }
 
-    function handleDoubleClick(e: MouseEvent) {
-      const rect = container.getBoundingClientRect();
-      const mouseX = e.clientX - rect.left - rect.width / 2;
-      const mouseY = e.clientY - rect.top - rect.height / 2;
-      zoomAt(mouseX, mouseY, 2);
+    function getCurrentZoom(): number {
+      return DETAIL_ZOOM_LEVELS[state.zoomIndex];
     }
 
-    function getPinchDistance(touches: TouchList): number {
-      return Math.hypot(
-        touches[0].clientX - touches[1].clientX,
-        touches[0].clientY - touches[1].clientY
-      );
+    function canZoomIn(): boolean {
+      return state.zoomIndex < DETAIL_ZOOM_LEVELS.length - 1 && !state.isAnimating;
     }
 
-    function getPinchCenter(touches: TouchList): { x: number; y: number } {
-      return {
-        x: (touches[0].clientX + touches[1].clientX) / 2,
-        y: (touches[0].clientY + touches[1].clientY) / 2,
-      };
+    function canZoomOut(): boolean {
+      return state.zoomIndex > 0 && !state.isAnimating;
     }
 
-    function zoomAt(x: number, y: number, factor: number) {
-      const newZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, state.zoom * factor));
-      const scale = newZoom / state.zoom;
+    function updateButtonStates() {
+      zoomInBtn?.classList.toggle('disabled', !canZoomIn());
+      zoomOutBtn?.classList.toggle('disabled', !canZoomOut());
+    }
 
-      // Adjust pan to keep point under cursor
-      state.panX = x - scale * (x - state.panX);
-      state.panY = y - scale * (y - state.panY);
-      state.zoom = newZoom;
+    function handleZoomIn() {
+      if (!canZoomIn() || !targetRect || !container) return;
 
-      applyTransform();
-      updateQuality();
+      const currentZoom = getCurrentZoom();
+      const nextZoom = DETAIL_ZOOM_LEVELS[state.zoomIndex + 1];
+      const containerRect = container.getBoundingClientRect();
+
+      // Calculate target rectangle size
+      const zoomRatio = currentZoom / nextZoom;
+      const targetWidth = containerRect.width * zoomRatio;
+      const targetHeight = containerRect.height * zoomRatio;
+
+      // Disable transition for initial positioning
+      targetRect.style.transition = 'none';
+      targetRect.style.width = `${targetWidth}px`;
+      targetRect.style.height = `${targetHeight}px`;
+      targetRect.style.left = `${(containerRect.width - targetWidth) / 2}px`;
+      targetRect.style.top = `${(containerRect.height - targetHeight) / 2}px`;
+
+      // Force reflow to apply styles immediately
+      targetRect.offsetHeight;
+
+      // Re-enable transition and show
+      targetRect.style.transition = '';
+      targetRect.classList.add('active');
+      state.isAnimating = true;
+      updateButtonStates();
+
+      requestAnimationFrame(() => {
+        targetRect.style.width = `${containerRect.width}px`;
+        targetRect.style.height = `${containerRect.height}px`;
+        targetRect.style.left = '0px';
+        targetRect.style.top = '0px';
+      });
+
+      setTimeout(() => {
+        state.zoomIndex++;
+        applyTransform();
+        updateQuality();
+        targetRect.classList.remove('active');
+        targetRect.classList.add('fade-out');
+
+        setTimeout(() => {
+          targetRect.classList.remove('fade-out');
+          state.isAnimating = false;
+          updateButtonStates();
+        }, 150);
+      }, ANIMATION_DURATION);
+    }
+
+    function handleZoomOut() {
+      if (!canZoomOut() || !targetRect || !container) return;
+
+      const currentZoom = getCurrentZoom();
+      const nextZoom = DETAIL_ZOOM_LEVELS[state.zoomIndex - 1];
+      const containerRect = container.getBoundingClientRect();
+
+      // Calculate target rectangle size
+      const zoomRatio = currentZoom / nextZoom;
+      const targetWidth = containerRect.width * zoomRatio;
+      const targetHeight = containerRect.height * zoomRatio;
+
+      // Disable transition for initial positioning
+      targetRect.style.transition = 'none';
+      targetRect.style.width = `${containerRect.width}px`;
+      targetRect.style.height = `${containerRect.height}px`;
+      targetRect.style.left = '0px';
+      targetRect.style.top = '0px';
+
+      // Force reflow to apply styles immediately
+      targetRect.offsetHeight;
+
+      // Re-enable transition and show
+      targetRect.style.transition = '';
+      targetRect.classList.add('active', 'zoom-out');
+      state.isAnimating = true;
+      updateButtonStates();
+
+      requestAnimationFrame(() => {
+        targetRect.style.width = `${targetWidth}px`;
+        targetRect.style.height = `${targetHeight}px`;
+        targetRect.style.left = `${(containerRect.width - targetWidth) / 2}px`;
+        targetRect.style.top = `${(containerRect.height - targetHeight) / 2}px`;
+      });
+
+      setTimeout(() => {
+        state.zoomIndex--;
+        applyTransform();
+        updateQuality();
+        targetRect.classList.remove('active', 'zoom-out');
+        targetRect.classList.add('fade-out');
+
+        setTimeout(() => {
+          targetRect.classList.remove('fade-out');
+          state.isAnimating = false;
+          updateButtonStates();
+        }, 150);
+      }, ANIMATION_DURATION);
     }
 
     function applyTransform() {
-      image.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+      const zoom = getCurrentZoom();
+      image.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${zoom})`;
       if (zoomIndicator) {
-        zoomIndicator.textContent = `${state.zoom.toFixed(1)}x`;
+        zoomIndicator.textContent = `${zoom}x`;
       }
     }
 
     function resetView() {
-      state.zoom = INITIAL_ZOOM;
+      state.zoomIndex = 1; // 1x
       state.panX = 0;
       state.panY = 0;
       applyTransform();
       updateQuality();
+      updateButtonStates();
     }
 
     function updateQuality() {
+      const zoom = getCurrentZoom();
+
       // Determine required quality based on zoom
       let requiredQuality: ImageQuality | 'original';
-      if (state.zoom > 3) {
+      if (zoom >= 8) {
         requiredQuality = 'original';
-      } else if (state.zoom > 1.5) {
+      } else if (zoom >= 2) {
         requiredQuality = 'high_quality';
       } else {
         requiredQuality = 'web_optimized';
@@ -309,9 +383,10 @@
     }) {
       state = {
         isOpen: true,
-        zoom: INITIAL_ZOOM,
+        zoomIndex: 1, // Start at 1x
         panX: 0,
         panY: 0,
+        isAnimating: false,
         currentQuality: 'web_optimized',
         imageUrls: {
           webOptimized: artworkData.webOptimized,
@@ -331,6 +406,7 @@
 
       // Reset transform
       applyTransform();
+      updateButtonStates();
 
       // Show viewer
       viewer.classList.add('open');
@@ -406,10 +482,59 @@
     -webkit-user-drag: none;
   }
 
+  // Targeting rectangle for "Enhance" effect
+  .detail-viewer__target-rect {
+    position: absolute;
+    border: 3px solid #ff3333;
+    background: rgba(255, 50, 50, 0.08);
+    pointer-events: none;
+    z-index: 50;
+    opacity: 0;
+    transition: width 0.3s ease-out, height 0.3s ease-out, left 0.3s ease-out, top 0.3s ease-out;
+
+    &.active {
+      opacity: 1;
+    }
+
+    &.zoom-out {
+      border-color: #3399ff;
+      background: rgba(50, 150, 255, 0.08);
+    }
+
+    &.fade-out {
+      opacity: 0;
+      transition: opacity 0.15s ease-out;
+    }
+
+    // Corner brackets effect
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-color: inherit;
+      border-style: solid;
+    }
+
+    &::before {
+      top: -3px;
+      left: -3px;
+      border-width: 3px 0 0 3px;
+    }
+
+    &::after {
+      bottom: -3px;
+      right: -3px;
+      border-width: 0 3px 3px 0;
+    }
+  }
+
   .detail-viewer__ui {
     position: absolute;
     inset: 0;
     pointer-events: none;
+    z-index: 100;
 
     > * {
       pointer-events: auto;
@@ -467,19 +592,10 @@
     right: 20px;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
   }
 
-  .detail-viewer__zoom-indicator {
-    font-family: var(--font-primary, system-ui);
-    font-size: 14px;
-    color: white;
-    background: rgba(0, 0, 0, 0.5);
-    padding: 8px 12px;
-    border-radius: 4px;
-  }
-
-  .detail-viewer__reset {
+  .detail-viewer__btn {
     width: 40px;
     height: 40px;
     background: rgba(255, 255, 255, 0.1);
@@ -490,11 +606,27 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: background 0.2s ease;
+    transition: background 0.2s ease, opacity 0.2s ease;
 
-    &:hover {
+    &:hover:not(.disabled) {
       background: rgba(255, 255, 255, 0.2);
     }
+
+    &.disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+  }
+
+  .detail-viewer__zoom-indicator {
+    font-family: var(--font-primary, system-ui);
+    font-size: 14px;
+    color: white;
+    background: rgba(0, 0, 0, 0.5);
+    padding: 8px 12px;
+    border-radius: 4px;
+    min-width: 50px;
+    text-align: center;
   }
 
   .detail-viewer__quality-indicator {

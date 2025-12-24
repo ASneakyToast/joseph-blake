@@ -17,26 +17,42 @@ const { artworks } = Astro.props;
     </div>
   </div>
 
+  <!-- Targeting Rectangle for "Enhance" Effect -->
+  <div class="zoom-target-rect" id="zoom-target-rect"></div>
+
   <!-- UI Elements -->
   <div class="canvas-ui">
-    <div class="zoom-indicator" id="zoom-indicator">0.5x</div>
-    <div class="scale-reference" id="scale-reference">
-      <div class="scale-bar"></div>
-      <span class="scale-label">10 cm</span>
-    </div>
-    <button class="reset-button" id="reset-button" title="Reset view">
+    <button class="zoom-button" id="reset-button" title="Reset view">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
         <path d="M3 3v5h5" />
       </svg>
     </button>
+    <button class="zoom-button" id="zoom-out-button" title="Zoom out">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="5" y1="12" x2="19" y2="12" />
+      </svg>
+    </button>
+    <div class="zoom-indicator" id="zoom-indicator">0.5x</div>
+    <button class="zoom-button" id="zoom-in-button" title="Zoom in">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="12" y1="5" x2="12" y2="19" />
+        <line x1="5" y1="12" x2="19" y2="12" />
+      </svg>
+    </button>
+    <div class="scale-reference" id="scale-reference">
+      <div class="scale-bar"></div>
+      <span class="scale-label">10 cm</span>
+    </div>
   </div>
 
   <DetailViewer />
 </div>
 
 <script>
-  import { CanvasEngine, ImageLoader, DEFAULT_CONFIG } from '../../features/canvas-explorer';
+  import { CanvasEngine, ImageLoader, DEFAULT_CONFIG, GALLERY_ZOOM_LEVELS } from '../../features/canvas-explorer';
+
+  const ANIMATION_DURATION = 300; // ms
 
   let engine: CanvasEngine | null = null;
   let imageLoader: ImageLoader | null = null;
@@ -58,6 +74,9 @@ const { artworks } = Astro.props;
     const scaleReference = document.getElementById('scale-reference');
     const scaleBar = scaleReference?.querySelector('.scale-bar') as HTMLElement;
     const resetButton = document.getElementById('reset-button');
+    const zoomInButton = document.getElementById('zoom-in-button');
+    const zoomOutButton = document.getElementById('zoom-out-button');
+    const targetRect = document.getElementById('zoom-target-rect');
 
     if (!container || !canvas) return;
 
@@ -65,22 +84,31 @@ const { artworks } = Astro.props;
     engine = new CanvasEngine({
       container,
       canvas,
-      onZoomChange: (zoom) => {
+      config: {
+        zoomLevels: GALLERY_ZOOM_LEVELS,
+        initialZoomIndex: 2, // 0.5x
+        pixelsPerCm: DEFAULT_CONFIG.pixelsPerCm,
+        padding: DEFAULT_CONFIG.padding,
+      },
+      onZoomChange: (zoom, zoomIndex, isAnimating) => {
         // Update zoom indicator
         if (zoomIndicator) {
-          zoomIndicator.textContent = `${zoom.toFixed(1)}x`;
+          zoomIndicator.textContent = `${zoom}x`;
         }
 
         // Update scale reference bar width
-        // At zoom 1, 10cm = 100px (pixelsPerCm * 10)
-        // Scale bar should always represent 10cm
         if (scaleBar) {
           const width = DEFAULT_CONFIG.pixelsPerCm * 10 * zoom;
           scaleBar.style.width = `${Math.min(width, 200)}px`;
         }
 
+        // Update button states
+        updateButtonStates();
+
         // Check for image quality upgrades
-        imageLoader?.checkQuality();
+        if (!isAnimating) {
+          imageLoader?.checkQuality();
+        }
       },
       onArtworkClick: (artworkId) => {
         openDetailViewer(artworkId);
@@ -90,11 +118,155 @@ const { artworks } = Astro.props;
     // Initialize image loader with gallery-capped quality (web_optimized max)
     imageLoader = new ImageLoader({
       canvas,
-      getZoom: () => engine?.getZoom() ?? DEFAULT_CONFIG.initialZoom,
-      maxQuality: 'web_optimized', // Cap at 1200px for gallery view
+      getZoom: () => engine?.getZoom() ?? GALLERY_ZOOM_LEVELS[2],
+      maxQuality: 'web_optimized',
     });
 
-    // Reset button
+    function updateButtonStates() {
+      if (!engine) return;
+
+      if (zoomInButton) {
+        zoomInButton.classList.toggle('disabled', !engine.canZoomIn() || engine.getIsAnimating());
+      }
+      if (zoomOutButton) {
+        zoomOutButton.classList.toggle('disabled', !engine.canZoomOut() || engine.getIsAnimating());
+      }
+    }
+
+    // Zoom in with enhance effect
+    function handleZoomIn() {
+      if (!engine || !targetRect) return;
+      if (!engine.canZoomIn() || engine.getIsAnimating()) return;
+
+      // Use the canvas-explorer element for dimensions (targetRect's positioning parent)
+      const explorer = document.getElementById('canvas-explorer');
+      if (!explorer) return;
+      const explorerRect = explorer.getBoundingClientRect();
+
+      // Calculate target dimensions ourselves (engine methods use wrong container)
+      const currentZoom = engine.getZoom();
+      const zoomLevels = engine.getZoomLevels();
+      const currentIndex = engine.getZoomIndex();
+      const nextZoom = zoomLevels[currentIndex + 1];
+      const zoomRatio = currentZoom / nextZoom;
+      const targetDimensions = {
+        width: explorerRect.width * zoomRatio,
+        height: explorerRect.height * zoomRatio,
+      };
+
+      // Disable transition for initial positioning
+      targetRect.style.setProperty('transition', 'none', 'important');
+      targetRect.style.width = `${targetDimensions.width}px`;
+      targetRect.style.height = `${targetDimensions.height}px`;
+      targetRect.style.left = `${(explorerRect.width - targetDimensions.width) / 2}px`;
+      targetRect.style.top = `${(explorerRect.height - targetDimensions.height) / 2}px`;
+
+      // Force reflow to apply styles immediately
+      void targetRect.offsetHeight;
+
+      // Re-enable transition and show rectangle
+      targetRect.style.removeProperty('transition');
+      targetRect.classList.add('active');
+      engine.setAnimating(true);
+
+      // Animate to fill screen
+      requestAnimationFrame(() => {
+        targetRect.style.width = `${explorerRect.width}px`;
+        targetRect.style.height = `${explorerRect.height}px`;
+        targetRect.style.left = '0px';
+        targetRect.style.top = '0px';
+      });
+
+      // After animation, apply zoom and hide
+      setTimeout(() => {
+        engine?.applyZoomIn();
+        targetRect.classList.remove('active');
+        targetRect.classList.add('fade-out');
+
+        setTimeout(() => {
+          targetRect.classList.remove('fade-out');
+          engine?.setAnimating(false);
+        }, 150);
+      }, ANIMATION_DURATION);
+    }
+
+    // Zoom out with enhance effect
+    function handleZoomOut() {
+      console.log('handleZoomOut called', {
+        engine: !!engine,
+        targetRect: !!targetRect,
+        canZoomOut: engine?.canZoomOut(),
+        isAnimating: engine?.getIsAnimating(),
+      });
+      if (!engine || !targetRect) return;
+      if (!engine.canZoomOut() || engine.getIsAnimating()) return;
+      console.log('handleZoomOut passed guards');
+
+      // Use the canvas-explorer element for dimensions (targetRect's positioning parent)
+      const explorer = document.getElementById('canvas-explorer');
+      if (!explorer) return;
+      const explorerRect = explorer.getBoundingClientRect();
+
+      // Calculate target dimensions ourselves (engine.zoomOut uses wrong container)
+      const currentZoom = engine.getZoom();
+      const zoomLevels = engine.getZoomLevels();
+      const currentIndex = engine.getZoomIndex();
+      const nextZoom = zoomLevels[currentIndex - 1];
+      // For zoom out, we want a smaller rectangle (nextZoom/currentZoom < 1)
+      const zoomRatio = nextZoom / currentZoom;
+      const targetDimensions = {
+        width: explorerRect.width * zoomRatio,
+        height: explorerRect.height * zoomRatio,
+      };
+
+      console.log('zoomOut dimensions:', {
+        explorerRect: { width: explorerRect.width, height: explorerRect.height },
+        targetDimensions,
+        initialLeft: (explorerRect.width - targetDimensions.width) / 2,
+        initialTop: (explorerRect.height - targetDimensions.height) / 2,
+      });
+
+      // Disable transition for initial positioning
+      // Start fullscreen (representing current view)
+      targetRect.style.setProperty('transition', 'none', 'important');
+      targetRect.style.width = `${explorerRect.width}px`;
+      targetRect.style.height = `${explorerRect.height}px`;
+      targetRect.style.left = '0px';
+      targetRect.style.top = '0px';
+
+      // Force reflow to apply styles immediately
+      void targetRect.offsetHeight;
+
+      // Re-enable transition and show rectangle
+      targetRect.style.removeProperty('transition');
+      targetRect.classList.add('active', 'zoom-out');
+      engine.setAnimating(true);
+
+      // Animate to shrink inward (showing we're "pulling back")
+      requestAnimationFrame(() => {
+        targetRect.style.width = `${targetDimensions.width}px`;
+        targetRect.style.height = `${targetDimensions.height}px`;
+        targetRect.style.left = `${(explorerRect.width - targetDimensions.width) / 2}px`;
+        targetRect.style.top = `${(explorerRect.height - targetDimensions.height) / 2}px`;
+      });
+
+      // After animation, apply zoom and hide
+      setTimeout(() => {
+        engine?.applyZoomOut();
+        // Add fade-out first, keep zoom-out for color until fully faded
+        targetRect.classList.remove('active');
+        targetRect.classList.add('fade-out');
+
+        setTimeout(() => {
+          targetRect.classList.remove('fade-out', 'zoom-out');
+          engine?.setAnimating(false);
+        }, 150);
+      }, ANIMATION_DURATION);
+    }
+
+    // Button handlers
+    zoomInButton?.addEventListener('click', handleZoomIn);
+    zoomOutButton?.addEventListener('click', handleZoomOut);
     resetButton?.addEventListener('click', () => {
       engine?.reset();
     });
@@ -107,7 +279,6 @@ const { artworks } = Astro.props;
       const imgEl = artworkEl.querySelector('img') as HTMLImageElement;
       if (!imgEl) return;
 
-      // Get artwork data from data attributes
       const artworkData = {
         title: artworkEl.dataset.title || 'Untitled',
         date: artworkEl.dataset.date || '',
@@ -118,7 +289,6 @@ const { artworks } = Astro.props;
         original: imgEl.dataset.original || '',
       };
 
-      // Call the global function exposed by DetailViewer
       if (typeof (window as any).openDetailViewer === 'function') {
         (window as any).openDetailViewer(artworkData);
       }
@@ -126,9 +296,13 @@ const { artworks } = Astro.props;
 
     // Set initial scale bar width
     if (scaleBar) {
-      const width = DEFAULT_CONFIG.pixelsPerCm * 10 * DEFAULT_CONFIG.initialZoom;
+      const initialZoom = GALLERY_ZOOM_LEVELS[2];
+      const width = DEFAULT_CONFIG.pixelsPerCm * 10 * initialZoom;
       scaleBar.style.width = `${width}px`;
     }
+
+    // Set initial button states
+    updateButtonStates();
   }
 
   // Initialize on first load
@@ -142,8 +316,7 @@ const { artworks } = Astro.props;
   .canvas-explorer {
     position: relative;
     width: 100%;
-    height: 100vh;
-    height: 100dvh;
+    height: 100%;
     overflow: hidden;
     background: #fafafa;
 
@@ -170,18 +343,89 @@ const { artworks } = Astro.props;
     will-change: transform;
   }
 
+  // Targeting rectangle for "Enhance" effect
+  .zoom-target-rect {
+    position: absolute;
+    border: 3px solid #ff3333;
+    background: rgba(255, 50, 50, 0.08);
+    pointer-events: none;
+    z-index: 50;
+    opacity: 0;
+    transition: width 0.3s ease-out, height 0.3s ease-out, left 0.3s ease-out, top 0.3s ease-out;
+
+    &.active {
+      opacity: 1;
+    }
+
+    &.zoom-out {
+      border-color: #3399ff;
+      background: rgba(50, 150, 255, 0.15);
+    }
+
+    &.fade-out {
+      opacity: 0;
+      transition: opacity 0.15s ease-out;
+    }
+
+    // Corner brackets effect
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-color: inherit;
+      border-style: solid;
+    }
+
+    &::before {
+      top: -3px;
+      left: -3px;
+      border-width: 3px 0 0 3px;
+    }
+
+    &::after {
+      bottom: -3px;
+      right: -3px;
+      border-width: 0 3px 3px 0;
+    }
+  }
+
   .canvas-ui {
     position: absolute;
     bottom: 20px;
     left: 20px;
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 8px;
     z-index: 100;
     pointer-events: none;
 
     > * {
       pointer-events: auto;
+    }
+  }
+
+  .zoom-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    cursor: pointer;
+    color: #333;
+    transition: background 0.2s ease, opacity 0.2s ease;
+
+    &:hover:not(.disabled) {
+      background: #fff;
+    }
+
+    &.disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
     }
   }
 
@@ -194,6 +438,8 @@ const { artworks } = Astro.props;
     border-radius: 4px;
     border: 1px solid #ddd;
     color: #333;
+    min-width: 50px;
+    text-align: center;
   }
 
   .scale-reference {
@@ -204,6 +450,7 @@ const { artworks } = Astro.props;
     padding: 6px 12px;
     border-radius: 4px;
     border: 1px solid #ddd;
+    margin-left: 8px;
   }
 
   .scale-bar {
@@ -211,7 +458,7 @@ const { artworks } = Astro.props;
     background: #333;
     min-width: 20px;
     max-width: 200px;
-    transition: width 0.1s ease;
+    transition: width 0.3s ease;
   }
 
   .scale-label {
@@ -219,23 +466,5 @@ const { artworks } = Astro.props;
     font-size: 12px;
     color: #666;
     white-space: nowrap;
-  }
-
-  .reset-button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    background: rgba(255, 255, 255, 0.9);
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    cursor: pointer;
-    color: #333;
-    transition: background 0.2s ease;
-
-    &:hover {
-      background: #fff;
-    }
   }
 </style>
