@@ -91,6 +91,7 @@ export const DETAIL_VIEWER_CONFIG: CanvasConfig = {
  */
 export const ZOOM_CONSTANTS = {
   SCROLL_THRESHOLD: 100, // pixels of scroll to trigger one zoom step
+  PINCH_THRESHOLD: 25, // pixels of pinch distance change to trigger one zoom step
   ANIMATION_DURATION: 300, // ms for zoom animation
   FADE_DURATION: 150, // ms for rectangle fade out
 } as const;

@@ -23,8 +23,10 @@ export class CanvasEngine {
   private currentZoomIndex: number;
   private isDragging = false;
   private isAnimating = false;
+  private isPinching = false;
   private lastPointerPos = { x: 0, y: 0 };
   private scrollAccumulator = 0;
+  private initialPinchDistance = 0;
   private targetRect?: HTMLElement;
   private centeredCanvas: boolean;
   private onZoomChange?: (zoom: number, zoomIndex: number, isAnimating: boolean) => void;
@@ -78,12 +80,21 @@ export class CanvasEngine {
     e.preventDefault();
     if (this.isAnimating) return;
 
-    this.scrollAccumulator += e.deltaY;
+    if (e.ctrlKey) {
+      // Pinch-to-zoom gesture (trackpad pinch or Ctrl+scroll)
+      // Trackpad pinch produces smaller deltaY values than scroll wheel
+      this.scrollAccumulator += e.deltaY;
 
-    if (Math.abs(this.scrollAccumulator) >= ZOOM_CONSTANTS.SCROLL_THRESHOLD) {
-      const direction = this.scrollAccumulator > 0 ? 'out' : 'in';
-      this.scrollAccumulator = 0; // Reset accumulator
-      this.onScrollZoom?.(direction);
+      if (Math.abs(this.scrollAccumulator) >= ZOOM_CONSTANTS.PINCH_THRESHOLD) {
+        const direction = this.scrollAccumulator > 0 ? 'out' : 'in';
+        this.scrollAccumulator = 0;
+        this.onScrollZoom?.(direction);
+      }
+    } else {
+      // Pan: mouse scroll wheel OR trackpad two-finger scroll
+      this.camera.x += e.deltaX / this.camera.zoom;
+      this.camera.y += e.deltaY / this.camera.zoom;
+      this.applyTransform();
     }
   }
 
@@ -113,23 +124,36 @@ export class CanvasEngine {
     this.container.style.cursor = 'grab';
   }
 
+  private getTouchDistance(touches: TouchList): number {
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
   private handleTouchStart(e: TouchEvent): void {
     e.preventDefault();
 
     if (e.touches.length === 1) {
+      // Single touch - panning
       this.isDragging = true;
+      this.isPinching = false;
       this.lastPointerPos = {
         x: e.touches[0].clientX,
         y: e.touches[0].clientY,
       };
+    } else if (e.touches.length === 2) {
+      // Two touches - pinch zoom
+      this.isDragging = false;
+      this.isPinching = true;
+      this.initialPinchDistance = this.getTouchDistance(e.touches);
     }
-    // Ignore multi-touch (no pinch zoom)
   }
 
   private handleTouchMove(e: TouchEvent): void {
     e.preventDefault();
 
     if (e.touches.length === 1 && this.isDragging) {
+      // Single touch pan
       const dx = e.touches[0].clientX - this.lastPointerPos.x;
       const dy = e.touches[0].clientY - this.lastPointerPos.y;
 
@@ -141,11 +165,25 @@ export class CanvasEngine {
         y: e.touches[0].clientY,
       };
       this.applyTransform();
+    } else if (e.touches.length === 2 && this.isPinching && !this.isAnimating) {
+      // Pinch zoom
+      const currentDistance = this.getTouchDistance(e.touches);
+      const delta = currentDistance - this.initialPinchDistance;
+
+      if (Math.abs(delta) >= ZOOM_CONSTANTS.PINCH_THRESHOLD) {
+        if (delta > 0) {
+          this.onScrollZoom?.('in');
+        } else {
+          this.onScrollZoom?.('out');
+        }
+        this.initialPinchDistance = currentDistance;
+      }
     }
   }
 
   private handleTouchEnd(): void {
     this.isDragging = false;
+    this.isPinching = false;
   }
 
   private handleCanvasClick(e: MouseEvent): void {
