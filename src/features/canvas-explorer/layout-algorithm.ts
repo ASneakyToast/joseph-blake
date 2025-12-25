@@ -6,15 +6,18 @@ import type {
   ParsedSize,
 } from './types';
 import { DEFAULT_CONFIG } from './types';
-import { getSizeOrDefault } from './size-parser';
 
 /**
- * Convert physical size to canvas pixels
+ * Convert physical dimensions (inches) to canvas pixels
  */
-function sizeToPixels(size: ParsedSize, pixelsPerCm: number): { width: number; height: number } {
+function dimensionsToPixels(
+  widthInches: number,
+  heightInches: number,
+  pixelsPerInch: number
+): { width: number; height: number } {
   return {
-    width: size.width * pixelsPerCm,
-    height: size.height * pixelsPerCm,
+    width: widthInches * pixelsPerInch,
+    height: heightInches * pixelsPerInch,
   };
 }
 
@@ -76,11 +79,18 @@ export function computeCanvasLayout(
     return [];
   }
 
-  // Parse sizes and sort by area (largest first for better packing)
+  // Use physical dimensions from CMS (inches) and convert to pixels
   const artworksWithSizes = artworks.map((artwork) => {
-    const physicalSize = getSizeOrDefault(artwork.Size);
-    const { width, height } = sizeToPixels(physicalSize, config.pixelsPerCm);
+    const { widthInches, heightInches } = artwork.Dimensions;
+    const { width, height } = dimensionsToPixels(widthInches, heightInches, config.pixelsPerInch);
     const area = width * height;
+
+    // Convert to cm for physicalSize (for backwards compatibility)
+    const physicalSize: ParsedSize = {
+      width: widthInches * 2.54,
+      height: heightInches * 2.54,
+    };
+
     return { artwork, physicalSize, width, height, area };
   });
 

@@ -14,6 +14,15 @@ export interface ArtworkImage {
 }
 
 /**
+ * Physical dimensions in inches (from CMS)
+ */
+export interface PhysicalDimensions {
+  widthInches: number;
+  heightInches: number;
+  depthInches: number | null;
+}
+
+/**
  * Transformed artwork structure matching template expectations
  */
 export interface Artwork {
@@ -22,6 +31,8 @@ export interface Artwork {
   Artist: string;
   Date: string | number;
   Size: string;
+  SizeDisplay: string;
+  Dimensions: PhysicalDimensions;
   Materials: string;
   Description: string;
   Cover: ArtworkImage;
@@ -117,6 +128,12 @@ export function transformAPIArtwork(apiArtwork: APIArtwork): Artwork {
     Artist: artists,
     Date: date,
     Size: apiArtwork.size || '',
+    SizeDisplay: apiArtwork.size_display || '',
+    Dimensions: {
+      widthInches: parseFloat(apiArtwork.width_inches) || 0,
+      heightInches: parseFloat(apiArtwork.height_inches) || 0,
+      depthInches: apiArtwork.depth_inches ? parseFloat(apiArtwork.depth_inches) : null,
+    },
     Materials: materials,
     Description: apiArtwork.description || '',
     Cover: cover,

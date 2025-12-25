@@ -2,7 +2,7 @@ import { fetchAPIArtworks } from './artwork-api';
 import { transformAPIArtwork } from './artwork-transforms';
 import type { Artwork } from './artwork-transforms';
 
-export type { Artwork, ArtworkImage } from './artwork-transforms';
+export type { Artwork, ArtworkImage, PhysicalDimensions } from './artwork-transforms';
 export type { APIArtwork, APIImage } from './artwork-types';
 
 /**

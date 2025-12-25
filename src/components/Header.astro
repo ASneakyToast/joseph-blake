@@ -2,96 +2,180 @@
 import { Image } from "astro:assets";
 
 import jbNameGraphic from "../media/handwriting/jbname.png";
-import artworkGraphic from "../media/handwriting/artwork.png";
-import infoGraphic from "../media/handwriting/info.png";
-import closeGraphic from "../media/handwriting/x.png";
 
-const { menu } = Astro.props;
+interface Props {
+  showMenu?: boolean;
+  hideUntilScroll?: boolean;
+}
+
+const { showMenu = true, hideUntilScroll = false } = Astro.props;
 ---
 
-<div class="header">
-  <section class="header__logo">
-    <a href="/"> 
-      <Image 
-        src={ jbNameGraphic }
-        alt="Joseph Blake"
-      />
+<header class:list={["header", { "header--hidden": hideUntilScroll }]} data-hide-until-scroll={hideUntilScroll ? "true" : undefined}>
+  <a class="header__logo" href="/">
+    <Image
+      src={ jbNameGraphic }
+      alt="Joseph Blake"
+    />
+  </a>
+
+  {showMenu && (
+    <nav class="header__nav">
+      <a class="header__link" href="/artwork">Work</a>
+      <a class="header__link" href="/about">About</a>
+      <a class="header__link header__link--accent" href="/explore">Explore</a>
+    </nav>
+  )}
+
+  {showMenu && (
+    <a class="header__hamburger" href="/menu" aria-label="Open menu">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
     </a>
-  </section>
+  )}
+</header>
 
-  <section class="header__items--as-hamburger menu">
-    <a href="/menu">
-      <p>menu</p>
-    </a>
-  </section>
+<script>
+  function initHeader() {
+    const header = document.querySelector('.header[data-hide-until-scroll="true"]') as HTMLElement;
+    if (!header) return;
 
-  <!--
-  <section class="header__items--as-links">
-    <section class="header__artwork header__nav-item">
-      <a href="/artwork"> 
-        <Image 
-          src={ artworkGraphic }
-          alt="Artwork"
-        />
-      </a>
-    </section>
-    <section class="header__info header__nav-item">
-      <a href="/bio"> 
-        <Image 
-          src={ infoGraphic }
-          alt="Information"
-        />
-      </a>
-    </section>
-  </section>
-  -->
+    const scrollThreshold = window.innerHeight * 0.5; // Show after scrolling 50% of viewport
+    let isVisible = false;
 
-</div>
+    function updateHeader() {
+      const shouldShow = window.scrollY > scrollThreshold;
 
-<style lang="scss">
-  .menu--hidden .menu {
-    display: none;
+      if (shouldShow !== isVisible) {
+        isVisible = shouldShow;
+        header.classList.toggle('header--visible', shouldShow);
+      }
+    }
+
+    // Throttle scroll events for performance
+    let ticking = false;
+    window.addEventListener('scroll', () => {
+      if (!ticking) {
+        requestAnimationFrame(() => {
+          updateHeader();
+          ticking = false;
+        });
+        ticking = true;
+      }
+    }, { passive: true });
+
+    // Initial check
+    updateHeader();
   }
 
+  // Run on initial load
+  initHeader();
+
+  // Re-run after Astro view transitions
+  document.addEventListener('astro:after-swap', initHeader);
+</script>
+
+<style lang="scss">
   .header {
     display: flex;
     flex-direction: row;
     gap: var(--space-element-gap);
     justify-content: space-between;
     align-items: center;
-    margin-bottom: var(--space-section-gap);
-    padding: 5px 10px;
-
-    background: #121212;
-    position: sticky;
+    padding: var(--space-sm) var(--space-md);
+    background: rgba(10, 10, 10, 0.95);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    position: fixed;
     top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    height: var(--header-height);
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 0.4s ease;
 
-    a {
-      color: white;
+    // Hidden state (for hideUntilScroll)
+    &--hidden {
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
     }
 
-    &__nav-item {
-      display: inline-block;
-      font-family: var(--font-primary);
+    &--hidden.header--visible {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
     }
 
     &__logo {
-      height: 50px;
-
+      height: 40px;
+      display: flex;
+      align-items: center;
       filter: invert(1);
-    }
-    &__artwork {
-      height: 38px;
-      margin-right: var(--space-element-gap);
-    }
-    &__info {
-      height: 50px;
+
+      img {
+        height: 100%;
+        width: auto;
+        object-fit: contain;
+      }
     }
 
-    img {
-     height: 100%;
-     width: auto;
-     object-fit: contain;
+    &__nav {
+      display: none;
+      gap: var(--space-xl);
+
+      @media (min-width: 768px) {
+        display: flex;
+      }
+    }
+
+    &__link {
+      color: #fafafa;
+      text-decoration: none;
+      font-family: var(--font-serif);
+      font-size: var(--font-size-base);
+      padding: var(--space-xs) 0;
+      position: relative;
+      transition: opacity var(--transition-fast);
+
+      &:hover {
+        opacity: 0.8;
+      }
+
+      &::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 0;
+        height: 1px;
+        background: #fafafa;
+        transition: width var(--transition-base);
+      }
+
+      &:hover::after {
+        width: 100%;
+      }
+
+      &--accent {
+        font-style: italic;
+      }
+    }
+
+    &__hamburger {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fafafa;
+      padding: var(--space-xs);
+
+      @media (min-width: 768px) {
+        display: none;
+      }
     }
   }
 </style>

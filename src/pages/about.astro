@@ -1,0 +1,126 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { Image } from 'astro:assets';
+
+import bioGraphic from "../media/handwriting/bio-fulltext.png";
+import artworkGraphic from "../media/handwriting/artwork.png";
+import contactGraphic from "../media/handwriting/contact.png";
+import cvGraphic from "../media/handwriting/cv.png";
+
+---
+<Layout title="Joseph Blake | About">
+  <div class="page">
+    <main>
+      <Image
+        class="bio"
+        src={ bioGraphic }
+        alt="Joseph Blake biography and artist statement"
+        width="1440"
+        format="webp"
+      />
+
+      <section class="divider" aria-hidden="true">
+        <span style="font-family:Wingdings">&#208;</span>
+        <span style="font-family:Wingdings">&#74;</span>
+        <span style="font-family:Wingdings">&#203;</span>
+      </section>
+
+      <section class="links">
+        <a href="/artwork" class="links__item">
+          <Image
+            class="links__image"
+            src={ artworkGraphic }
+            alt="View Artwork"
+            width="400"
+            format="webp"
+          />
+        </a>
+        <a href="mailto:josephblake0606@gmail.com?subject=An inquiry about your artwork." class="links__item">
+          <Image
+            class="links__image"
+            src={ contactGraphic }
+            alt="Contact"
+            width="400"
+            format="webp"
+          />
+        </a>
+        <a href="/CV.pdf" target="_blank" class="links__item">
+          <Image
+            class="links__image"
+            src={ cvGraphic }
+            alt="Download CV"
+            width="400"
+            format="webp"
+          />
+        </a>
+      </section>
+    </main>
+  </div>
+</Layout>
+
+<style lang="scss">
+  .page {
+    background: var(--color-bg);
+    color: var(--color-text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  main {
+    padding: var(--space-3xl) var(--space-page-gutter);
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .bio {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin-top: var(--space-2xl);
+    margin-bottom: var(--space-2xl);
+  }
+
+  .divider {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-lg);
+    padding: var(--space-2xl) 0;
+    font-size: 2.5rem;
+    opacity: 0.5;
+  }
+
+  .links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: var(--space-xl);
+    justify-items: center;
+    align-items: center;
+    padding: var(--space-xl) 0;
+
+    @media (min-width: 640px) {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    &__item {
+      display: block;
+      transition: all 0.2s ease;
+
+      &:hover {
+        transform: translateY(-2px);
+        opacity: 0.7;
+      }
+    }
+
+    &__image {
+      width: auto;
+      height: 40px;
+      max-width: 100%;
+      object-fit: contain;
+
+      @media (min-width: 640px) {
+        height: 50px;
+      }
+    }
+  }
+</style>

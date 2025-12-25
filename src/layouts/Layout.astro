@@ -4,86 +4,48 @@ import Header from "../components/Header.astro";
 
 interface Props {
   title: string;
-  header?: "none" | "only-logo";
+  header?: "none" | "only-logo" | "default" | "scroll-reveal";
   fullHeight?: boolean;
 }
 
-const { title, header, fullHeight = false } = Astro.props;
+const { title, header = "default", fullHeight = false } = Astro.props;
 
-// set header settings
-let show_header = true;
-let hide_menu = false;
-
-if ( header == "none" ) {
-  show_header = false;
-}
-if ( header == "only-logo" ) {
-  hide_menu = false;
-}
+const showHeader = header !== "none";
+const showMenu = header !== "only-logo";
+const hideUntilScroll = header === "scroll-reveal";
 ---
 
 <BaseLayout title={ title }>
-  { show_header && <Header class:list={[{hide_menu: "menu--hiden"}]}/> }
+  { showHeader && <Header showMenu={showMenu} hideUntilScroll={hideUntilScroll} /> }
 
-  <div class:list={[{ "full-height": fullHeight }]}>
+  <main id="main" class:list={[{ "full-height": fullHeight }]}>
     <slot />
-  </div>
+  </main>
 </BaseLayout>
 
 <style is:global>
-  /* Full height layout for canvas explorer */
-  .full-height {
-    height: calc(100vh - 60px); /* Account for header */
-    height: calc(100dvh - 60px);
+  /* Account for fixed header */
+  #main {
+    padding-top: var(--header-height);
   }
 
-  /* FONTS */
+  /* Full height layout for canvas explorer */
+  .full-height {
+    height: 100vh;
+    height: 100dvh;
+    padding-top: var(--header-height);
+    box-sizing: border-box;
+  }
+
+  /* Fonts */
   @font-face {
     font-family: "Lora";
+    font-style: italic;
     src: url("/fonts/Lora-Italic-VariableFont_wght.ttf");
   }
   @font-face {
     font-family: "Lora";
+    font-style: normal;
     src: url("/fonts/Lora-VariableFont_wght.ttf");
-  }
-
-  :root {
-    --font-primary: "Lora", "sans-serif";
-  }
-
-  /* Mobile */
-  /* @media (max-width: 420px) { */
-    :root {
-      /* SIZE */
-      --space-page-gutter: var(--space-base-small);
-      --space-heading-gap: var(--space-base-xlarge);
-      --space-section-gap: var(--space-base-large);
-      --space-element-gap: var(--space-base-medium);
-      --space-item-gap: var(--space-base-xxxsmall);
-    /* } */
-  }
-
-  /* Tablet */
-  @media (min-width: 420px) and (max-width: 767px) {
-    :root {
-      /* SIZE */
-      --space-page-gutter: var(--space-base-small);
-      --space-heading-gap: var(--space-base-xlarge);
-      --space-section-gap: var(--space-base-large);
-      --space-element-gap: var(--space-base-medium);
-      --space-item-gap: var(--space-base-xxxsmall);
-    }
-  }
-
-  /* Laptop */
-  @media (min-width: 768px) and (max-width: 1439px) {
-    :root {
-      /* SIZE */
-      --space-page-gutter: var(--space-base-small);
-      --space-heading-gap: var(--space-base-xlarge);
-      --space-section-gap: var(--space-base-large);
-      --space-element-gap: var(--space-base-medium);
-      --space-item-gap: var(--space-base-xxxsmall);
-    }
   }
 </style>

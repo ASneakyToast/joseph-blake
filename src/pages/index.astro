@@ -1,225 +1,623 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import { Image } from 'astro:assets';
+import { getAllArtworks, slugify } from '../features/artworks';
 
 import jbNameGraphic from "../media/handwriting/jbname.png";
 import artworkGraphic from "../media/handwriting/artwork.png";
 import infoGraphic from "../media/handwriting/info.png";
-import propheticDilemma from "../media/handwriting/propheticdilemma.jpeg";
-
-import paintSplatter from "../media/assets/paint-splatter.png";
 import loopPrintGif from "../media/assets/loop-print-gif.gif";
 
-// const processed_images = import.meta.glob("/src/media/exhibition-images/*.{jpeg,jpg,png,gif}");
+// Get artworks from API
+const allArtworks = await getAllArtworks();
+const featuredArtworks = allArtworks.slice(0, 8);
 ---
 
-<Layout title="Joseph Blake" header="none">
+<Layout title="Joseph Blake" header="scroll-reveal">
   <div class="page">
 
-    <section class="menu">
-      <a class="menu__item" href="/bio"> 
-        <Image 
-          class="menu__name"
-          src={ jbNameGraphic }
-          alt="Joseph Blake"
-          width="1440"
-          format="webp"
-        />
-      </a>
-      <a class="menu__item" href="/artwork"> 
-        <Image 
-          class="menu__artwork"
-          src={ artworkGraphic }
-          alt="Artwork"
-          width="1440"
-          format="webp"
-        />
-      </a>
-      <a class="menu__item" href="/bio"> 
-        <Image 
-          class="menu__info"
-          src={ infoGraphic }
-          alt="Information"
-          width="1440"
-          format="webp"
-        />
+    <!-- Hero: Side-by-side GIF and name -->
+    <section class="hero">
+      <div class="hero__layout">
+        <div class="hero__gif">
+          <Image
+            src={loopPrintGif}
+            alt="Prophetic Dilemma - Animated artwork"
+            class="hero__gif-image"
+          />
+        </div>
+
+        <div class="hero__content">
+          <a href="/about" class="hero__name-link">
+            <Image
+              class="hero__name"
+              src={ jbNameGraphic }
+              alt="Joseph Blake"
+              width="900"
+              format="webp"
+            />
+          </a>
+
+          <nav class="hero__nav">
+            <a href="/artwork" class="hero__nav-item">
+              <Image src={artworkGraphic} alt="Artwork" />
+            </a>
+            <a href="/about" class="hero__nav-item">
+              <Image src={infoGraphic} alt="About" />
+            </a>
+            <a href="/explore" class="hero__nav-item hero__nav-item--text">
+              <span>explore</span>
+            </a>
+          </nav>
+        </div>
+      </div>
+
+      <div class="hero__scroll" aria-hidden="true">
+        <span class="hero__scroll-text">scroll</span>
+        <span class="hero__scroll-line"></span>
+      </div>
+    </section>
+
+    <!-- Masonry Gallery -->
+    <section class="gallery">
+      <div class="gallery__intro">
+        <p class="gallery__statement">
+          Works exploring the boundaries between observation and interpretation,
+          where memory dissolves into abstraction.
+        </p>
+      </div>
+
+      <div class="gallery__grid">
+        {featuredArtworks.map((artwork, index) => (
+          <a
+            href={`/artwork/${slugify(artwork.ID)}`}
+            class={`gallery__item gallery__item--${(index % 3) + 1}`}
+            style={`--i: ${index}`}
+          >
+            <img
+              src={artwork.Cover.thumbnailUrl}
+              alt={artwork.Cover.alt || artwork.Title}
+              loading={index < 4 ? "eager" : "lazy"}
+            />
+            <div class="gallery__item-info">
+              <span class="gallery__item-title">{artwork.Title}</span>
+              {artwork.Date && <span class="gallery__item-date">{artwork.Date}</span>}
+            </div>
+          </a>
+        ))}
+      </div>
+
+      <a href="/artwork" class="gallery__more">
+        <span>View complete collection</span>
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M5 12h14M12 5l7 7-7 7"/>
+        </svg>
       </a>
     </section>
 
-    <div class="divider">
-      <hr></hr>
-    </div>
+    <!-- Canvas Explorer Invitation -->
+    <section class="explorer">
+      <div class="explorer__backdrop">
+        {featuredArtworks.slice(0, 6).map((artwork, i) => (
+          <div class="explorer__float" style={`--i: ${i}`}>
+            <img src={artwork.Cover.thumbnailUrl} alt="" />
+          </div>
+        ))}
+      </div>
 
-    <section class="featured">
-        <section class="featured__items">
-          <article class="featured__item">
-            <Image 
-              class="featured__image"
-              src={ loopPrintGif }
-              alt="Prophetic Dilemma Graphic"
-            />
-            <Image 
-              class="featured__text"
-              src={ propheticDilemma }
-              alt="Prophetic Dilemma Text"
-            />
-          </article>
-
-          <article class="featured__item featured__double">
-            <Image 
-              class="featured__image"
-              src={ loopPrintGif }
-              alt="Prophetic Dilemma Graphic"
-            />
-            <Image 
-              class="featured__text"
-              src={ propheticDilemma }
-              alt="Prophetic Dilemma Text"
-            />
-          </article>
-
-          <article class="featured__item featured__triple">
-            <Image 
-              class="featured__image"
-              src={ loopPrintGif }
-              alt="Prophetic Dilemma Graphic"
-            />
-            <Image 
-              class="featured__text"
-              src={ propheticDilemma }
-              alt="Prophetic Dilemma Text"
-            />
-          </article>
-        </section>
-
-        <Image 
-          class="featured__background"
-          src={ paintSplatter }
-          alt="Paint splatter"
-        />
+      <div class="explorer__content">
+        <span class="explorer__eyebrow">Infinite Canvas</span>
+        <h2 class="explorer__title">
+          Enter the<br/>
+          <em>Space</em>
+        </h2>
+        <p class="explorer__desc">
+          Navigate the complete body of work. Zoom into details.
+          Discover relationships between pieces.
+        </p>
+        <a href="/explore" class="explorer__cta">
+          <span>Begin exploring</span>
+        </a>
+      </div>
     </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="footer__content">
+        <a href="/about" class="footer__bio">
+          <span class="footer__label">About the artist</span>
+          <span class="footer__arrow">&rarr;</span>
+        </a>
+        <a href="mailto:josephblake0606@gmail.com" class="footer__contact">
+          <span class="footer__label">Get in touch</span>
+          <span class="footer__arrow">&rarr;</span>
+        </a>
+      </div>
+      <div class="footer__line"></div>
+    </footer>
+
   </div>
 </Layout>
 
-
-
 <style lang="scss">
   .page {
-    display: flex;
-    gap: var(--space-element-gap);
-    flex-direction: column;
+    background: var(--color-bg);
+    color: var(--color-text);
+    min-height: 100vh;
   }
 
-  img {
-    max-width: 100%;
-    object-fit: contain;
-  }
-
-  .featured {
+  /* ============================================
+     HERO - Side-by-side GIF and name
+     ============================================ */
+  .hero {
     position: relative;
-    margin: 0 auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: var(--space-xl) var(--space-page-gutter);
 
-    &:hover {
-      & .featured__item img {
-        transform: scale(1) rotate( 5deg );
-      }
-      & .featured__background {
-        visibility: visible;
-      }
-    }
-    
-    &__item img {
-      transform: scale(.95);
-    }
-
-    &__items {
+    &__layout {
       display: flex;
-      flex-direction: row;
-      gap: var(--space-element-gap);
+      flex-direction: column;
+      gap: var(--space-2xl);
+      align-items: center;
+      animation: fadeIn 1s ease-out;
+
+      @media (min-width: 768px) {
+        flex-direction: row;
+        gap: var(--space-3xl);
+        align-items: center;
+        justify-content: center;
+      }
     }
 
-    &__text {
-      position: absolute;
-      top: var(--space-element-gap);
-      right: var(--space-element-gap);
+    &__gif {
+      flex-shrink: 0;
+      width: 100%;
+      max-width: 280px;
 
-      width: 300px;
-      height: 100px;
+      @media (min-width: 768px) {
+        width: 40%;
+        max-width: 380px;
+      }
     }
 
-    &__background {
-      visibility: hidden;
-      position: absolute;
-      top: 30%;
-      left: 0;
-      transform: scaleX(630%) scaleY(330%);
-      z-index: -1;
-    }
-
-    &__double {
-      display: none;
-    }
-    &__triple {
-      display: none;
-    }
-  }
-
-  .menu {
-    &__item {
+    &__gif-image {
+      width: 100%;
+      height: auto;
       display: block;
-      transition: all 80ms ease-in;
+    }
+
+    &__content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+
+      @media (min-width: 768px) {
+        align-items: flex-start;
+        text-align: left;
+      }
+    }
+
+    &__name-link {
+      display: block;
+      margin-bottom: var(--space-lg);
+      transition: opacity 0.3s ease;
 
       &:hover {
-        background: white;
-        filter: invert(1);
+        opacity: 0.8;
       }
     }
+
     &__name {
-      width: 800px;
-      max-width: 100vw;
-      height: 200px;
-    }
-    &__artwork {
-      width: 450px;
-      max-width: 100vw;
-      max-height: 200px;
-    }
-    &__info {
-      width: 700px;
-      max-width: 100vw;
-      max-height: 200px;
-    }
-  }
+      max-width: min(400px, 70vw);
+      height: auto;
 
-  .divider {
-    display: block;
-    padding: 0 var(--space-section-gap);
-  }
+      @media (min-width: 768px) {
+        max-width: 320px;
+      }
+    }
 
-  @media (min-width: 480px) and (max-width: 779px) {
-    .featured__double {
+    &__nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-lg);
+      align-items: center;
+      justify-content: center;
+
+      @media (min-width: 768px) {
+        justify-content: flex-start;
+        gap: var(--space-xl);
+      }
+    }
+
+    &__nav-item {
       display: block;
+      transition: all 0.2s ease;
+
+      img {
+        height: 30px;
+        width: auto;
+
+        @media (min-width: 768px) {
+          height: 40px;
+        }
+      }
+
+      &:hover {
+        transform: translateX(4px);
+        opacity: 0.7;
+      }
+
+      &--text {
+        font-family: var(--font-serif);
+        font-style: italic;
+        font-size: var(--font-size-lg);
+        color: var(--color-text);
+        text-decoration: none;
+        border-bottom: 1px solid transparent;
+
+        @media (min-width: 768px) {
+          font-size: var(--font-size-xl);
+        }
+
+        &:hover {
+          border-bottom-color: currentColor;
+        }
+      }
     }
-    .featured__triple {
-      display: none;
+
+    &__scroll {
+      position: absolute;
+      bottom: var(--space-xl);
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    &__scroll-text {
+      font-size: var(--font-size-xs);
+      text-transform: uppercase;
+      letter-spacing: 0.3em;
+      opacity: 0.5;
+    }
+
+    &__scroll-line {
+      width: 1px;
+      height: 40px;
+      background: linear-gradient(to bottom, var(--color-text), transparent);
+      animation: scrollPulse 2s ease-in-out infinite;
     }
   }
 
-  @media (min-width: 780px) and (max-width: 1439px) {
-    .featured__double {
-      display: block;
+  /* ============================================
+     GALLERY - Asymmetric masonry grid
+     ============================================ */
+  .gallery {
+    padding: var(--space-4xl) var(--space-page-gutter);
+    background: var(--color-bg);
+
+    &__intro {
+      max-width: 600px;
+      margin-bottom: var(--space-3xl);
     }
-    .featured__triple {
-      display: block;
+
+    &__statement {
+      font-family: var(--font-serif);
+      font-size: var(--font-size-xl);
+      font-style: italic;
+      line-height: 1.6;
+      color: var(--color-text-muted);
+      margin: 0;
+
+      @media (min-width: 768px) {
+        font-size: var(--font-size-2xl);
+      }
+    }
+
+    &__grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: var(--space-sm);
+
+      @media (min-width: 640px) {
+        grid-template-columns: repeat(3, 1fr);
+        gap: var(--space-md);
+      }
+
+      @media (min-width: 1024px) {
+        grid-template-columns: repeat(4, 1fr);
+        gap: var(--space-lg);
+      }
+    }
+
+    &__item {
+      position: relative;
+      overflow: hidden;
+      background: var(--color-surface);
+      animation: fadeUp 0.6s ease-out backwards;
+      animation-delay: calc(var(--i) * 0.08s);
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border: 1px solid var(--color-border);
+        pointer-events: none;
+        z-index: 2;
+        transition: border-color 0.3s ease;
+      }
+
+      &:hover::before {
+        border-color: var(--color-border-strong);
+      }
+
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+      }
+
+      &:hover img {
+        transform: scale(1.08);
+      }
+
+      // Varied sizes for visual interest
+      &--1 {
+        aspect-ratio: 1;
+      }
+      &--2 {
+        aspect-ratio: 3/4;
+      }
+      &--3 {
+        aspect-ratio: 4/3;
+      }
+
+      // Make some items span on larger screens
+      @media (min-width: 1024px) {
+        &:first-child {
+          grid-column: span 2;
+          grid-row: span 2;
+        }
+      }
+    }
+
+    &__item-info {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: var(--space-lg) var(--space-md);
+      background: linear-gradient(to top, var(--color-surface), transparent);
+      color: var(--color-text);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.3s ease;
+    }
+
+    &__item:hover &__item-info {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    &__item-title {
+      font-family: var(--font-serif);
+      font-size: var(--font-size-base);
+      font-style: italic;
+    }
+
+    &__item-date {
+      font-size: var(--font-size-xs);
+      opacity: 0.6;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    &__more {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      margin-top: var(--space-3xl);
+      padding: var(--space-lg) 0;
+      border-top: 1px solid var(--color-border);
+      color: var(--color-text);
+      text-decoration: none;
+      font-family: var(--font-serif);
+      font-size: var(--font-size-lg);
+      transition: all 0.3s ease;
+
+      svg {
+        transition: transform 0.3s ease;
+      }
+
+      &:hover {
+        border-top-color: var(--color-border-strong);
+
+        svg {
+          transform: translateX(8px);
+        }
+      }
     }
   }
 
-  @media (min-width: 1440px) {
-    .divider {
-      display: none;
+  /* ============================================
+     EXPLORER CTA - Floating artwork atmosphere
+     ============================================ */
+  .explorer {
+    position: relative;
+    min-height: 80vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: var(--color-surface);
+
+    &__backdrop {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
     }
-    .page {
-      flex-direction: row;
+
+    &__float {
+      position: absolute;
+      opacity: 0.15;
+      animation: float 20s ease-in-out infinite;
+      animation-delay: calc(var(--i) * -3s);
+
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: grayscale(0.5);
+      }
+
+      &:nth-child(1) { top: 10%; left: 5%; width: 200px; height: 200px; }
+      &:nth-child(2) { top: 60%; left: 15%; width: 150px; height: 200px; }
+      &:nth-child(3) { top: 20%; right: 10%; width: 180px; height: 180px; }
+      &:nth-child(4) { bottom: 15%; right: 20%; width: 160px; height: 220px; }
+      &:nth-child(5) { top: 45%; left: 50%; width: 120px; height: 120px; }
+      &:nth-child(6) { bottom: 30%; left: 35%; width: 140px; height: 180px; }
     }
+
+    &__content {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: var(--space-3xl) var(--space-page-gutter);
+      max-width: 600px;
+    }
+
+    &__eyebrow {
+      display: inline-block;
+      font-size: var(--font-size-xs);
+      text-transform: uppercase;
+      letter-spacing: 0.4em;
+      opacity: 0.5;
+      margin-bottom: var(--space-lg);
+    }
+
+    &__title {
+      font-family: var(--font-serif);
+      font-size: clamp(2.5rem, 8vw, 5rem);
+      font-weight: 400;
+      line-height: 1.1;
+      margin: 0 0 var(--space-xl);
+
+      em {
+        font-style: italic;
+        color: var(--color-accent);
+      }
+    }
+
+    &__desc {
+      font-size: var(--font-size-lg);
+      line-height: 1.7;
+      opacity: 0.7;
+      margin: 0 0 var(--space-2xl);
+    }
+
+    &__cta {
+      display: inline-block;
+      padding: var(--space-md) var(--space-2xl);
+      background: var(--color-text);
+      color: var(--color-bg);
+      text-decoration: none;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: var(--font-size-lg);
+      transition: all 0.3s ease;
+
+      &:hover {
+        background: var(--color-accent);
+        color: var(--color-surface);
+        transform: scale(1.02);
+      }
+    }
+  }
+
+  /* ============================================
+     FOOTER
+     ============================================ */
+  .footer {
+    padding: var(--space-3xl) var(--space-page-gutter);
+    background: var(--color-bg);
+
+    &__content {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2xl);
+      margin-bottom: var(--space-2xl);
+    }
+
+    &__bio,
+    &__contact {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      color: var(--color-text);
+      text-decoration: none;
+      font-family: var(--font-serif);
+      font-size: var(--font-size-lg);
+      transition: opacity 0.3s ease;
+
+      &:hover {
+        opacity: 0.6;
+      }
+    }
+
+    &__arrow {
+      transition: transform 0.3s ease;
+    }
+
+    &__bio:hover &__arrow,
+    &__contact:hover &__arrow {
+      transform: translateX(4px);
+    }
+
+    &__line {
+      height: 1px;
+      background: linear-gradient(to right, var(--color-border), transparent);
+    }
+  }
+
+  /* ============================================
+     ANIMATIONS
+     ============================================ */
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes fadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes scrollPulse {
+    0%, 100% { opacity: 0.5; transform: scaleY(1); }
+    50% { opacity: 0.2; transform: scaleY(0.7); }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(10px, -20px) rotate(2deg); }
+    50% { transform: translate(-5px, 10px) rotate(-1deg); }
+    75% { transform: translate(15px, 5px) rotate(1deg); }
   }
 </style>

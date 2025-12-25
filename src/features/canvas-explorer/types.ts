@@ -68,21 +68,21 @@ export type DetailZoomLevel = (typeof DETAIL_ZOOM_LEVELS)[number];
 export interface CanvasConfig {
   zoomLevels: readonly number[];
   initialZoomIndex: number;
-  pixelsPerCm: number; // at zoom level 1
+  pixelsPerInch: number; // at zoom level 1
   padding: number; // minimum gap between artworks in pixels
 }
 
 export const DEFAULT_CONFIG: CanvasConfig = {
   zoomLevels: GALLERY_ZOOM_LEVELS,
   initialZoomIndex: 2, // 0.5x
-  pixelsPerCm: 10,
+  pixelsPerInch: 25.4, // ~25 pixels per inch (was 10 pixels per cm, which equals 25.4 per inch)
   padding: 50,
 };
 
 export const DETAIL_VIEWER_CONFIG: CanvasConfig = {
   zoomLevels: DETAIL_ZOOM_LEVELS,
   initialZoomIndex: 1, // 1x
-  pixelsPerCm: 10,
+  pixelsPerInch: 25.4,
   padding: 0,
 };
 

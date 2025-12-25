@@ -48,7 +48,7 @@ const { artworks } = Astro.props;
     </button>
     <div class="scale-reference" id="scale-reference">
       <div class="scale-bar"></div>
-      <span class="scale-label">10 cm</span>
+      <span class="scale-label" id="scale-label">1 ft</span>
     </div>
   </div>
 
@@ -77,6 +77,7 @@ const { artworks } = Astro.props;
     const zoomIndicator = document.getElementById('zoom-indicator');
     const scaleReference = document.getElementById('scale-reference');
     const scaleBar = scaleReference?.querySelector('.scale-bar') as HTMLElement;
+    const scaleLabel = document.getElementById('scale-label');
     const resetButton = document.getElementById('reset-button');
     const zoomInButton = document.getElementById('zoom-in-button');
     const zoomOutButton = document.getElementById('zoom-out-button');
@@ -101,10 +102,9 @@ const { artworks } = Astro.props;
           zoomIndicator.textContent = `${zoom}x`;
         }
 
-        // Update scale reference bar width
-        if (scaleBar) {
-          const width = DEFAULT_CONFIG.pixelsPerCm * 10 * zoom;
-          scaleBar.style.width = `${Math.min(width, 200)}px`;
+        // Update scale reference bar width and label
+        if (scaleBar && scaleLabel) {
+          updateScaleBar(zoom, scaleBar, scaleLabel);
         }
 
         // Update button states
@@ -133,6 +133,43 @@ const { artworks } = Astro.props;
       getZoom: () => engine?.getZoom() ?? GALLERY_ZOOM_LEVELS[2],
       maxQuality: 'web_optimized',
     });
+
+    /**
+     * Update the scale bar width and label based on zoom level.
+     * Uses nice round numbers for the scale (1", 6", 1', 2', etc.)
+     */
+    function updateScaleBar(zoom: number, bar: HTMLElement, label: HTMLElement) {
+      const pixelsPerInch = DEFAULT_CONFIG.pixelsPerInch * zoom;
+      const maxBarWidth = 200;
+      const minBarWidth = 40;
+
+      // Nice scale values in inches: 1", 2", 3", 6", 12" (1'), 24" (2'), 36" (3'), 48" (4'), 60" (5')
+      const niceScales = [1, 2, 3, 6, 12, 24, 36, 48, 60, 72, 96, 120];
+
+      // Find the best scale that fits within our bar width constraints
+      let bestScale = niceScales[0];
+      for (const scale of niceScales) {
+        const width = scale * pixelsPerInch;
+        if (width >= minBarWidth && width <= maxBarWidth) {
+          bestScale = scale;
+          break;
+        }
+        if (width < minBarWidth) {
+          bestScale = scale;
+        }
+      }
+
+      const barWidth = bestScale * pixelsPerInch;
+      bar.style.width = `${Math.min(Math.max(barWidth, minBarWidth), maxBarWidth)}px`;
+
+      // Format label: use feet for 12" or more
+      if (bestScale >= 12) {
+        const feet = bestScale / 12;
+        label.textContent = feet === 1 ? '1 ft' : `${feet} ft`;
+      } else {
+        label.textContent = bestScale === 1 ? '1 in' : `${bestScale} in`;
+      }
+    }
 
     function updateButtonStates() {
       if (!engine) return;
@@ -173,11 +210,10 @@ const { artworks } = Astro.props;
       }
     }
 
-    // Set initial scale bar width
-    if (scaleBar) {
+    // Set initial scale bar
+    if (scaleBar && scaleLabel) {
       const initialZoom = GALLERY_ZOOM_LEVELS[2];
-      const width = DEFAULT_CONFIG.pixelsPerCm * 10 * initialZoom;
-      scaleBar.style.width = `${width}px`;
+      updateScaleBar(initialZoom, scaleBar, scaleLabel);
     }
 
     // Set initial button states

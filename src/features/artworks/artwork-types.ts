@@ -43,6 +43,10 @@ export interface APIArtwork {
   description: string;
   materials_list: string[];
   size: string;
+  size_display: string;
+  width_inches: string;
+  height_inches: string;
+  depth_inches: string | null;
   date: string | null;
   primary_image?: APIImage;
   images?: Array<{

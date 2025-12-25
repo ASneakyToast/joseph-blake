@@ -27,10 +27,10 @@ import infoGraphic from "../media/handwriting/info.png";
       </section>
 
       <section class="menu__link menu__info">
-        <a href="/infomation/">
+        <a href="/about">
           <Image
             src={ infoGraphic }
-            alt="Information"
+            alt="About"
           />
         </a>
       </section>
@@ -50,18 +50,14 @@ import infoGraphic from "../media/handwriting/info.png";
 </Layout>
 
 <style lang="scss">
-  body {
-    background: white;
-  }
-
   .menu {
-    background: white;
+    background: var(--color-bg);
     padding: var(--space-heading-gap) var(--space-page-gutter);
 
     &__header {
       margin-bottom: var(--space-heading-gap);
       display: flex;
-      flex-drection: row;
+      flex-direction: row;
       gap: var(--space-element-gap);
       justify-content: space-between;
     }
@@ -76,7 +72,7 @@ import infoGraphic from "../media/handwriting/info.png";
     &__close {
       width: 50px;
       height: 50px;
-      background: white;
+      background: var(--color-bg);
 
       /* let's just not use this rn */
       display: none;
@@ -107,8 +103,8 @@ import infoGraphic from "../media/handwriting/info.png";
     }
     &__explore {
       p {
-        font-family: var(--font-primary);
-        font-size: 36px;
+        font-family: var(--font-serif);
+        font-size: var(--font-size-2xl);
         font-style: italic;
         margin: 0;
       }
