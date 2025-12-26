@@ -11,47 +11,61 @@ import cvGraphic from "../media/handwriting/cv.png";
 <Layout title="Joseph Blake | About">
   <div class="page">
     <main>
-      <Image
-        class="bio"
-        src={ bioGraphic }
-        alt="Joseph Blake biography and artist statement"
-        width="1440"
-        format="webp"
-      />
+      <!-- Bio image with racing frame -->
+      <div class="bio-frame">
+        <Image
+          class="bio"
+          src={ bioGraphic }
+          alt="Joseph Blake biography and artist statement"
+          width="1440"
+          format="webp"
+        />
+      </div>
 
+      <!-- Racing-styled divider -->
       <section class="divider" aria-hidden="true">
-        <span style="font-family:Wingdings">&#208;</span>
-        <span style="font-family:Wingdings">&#74;</span>
-        <span style="font-family:Wingdings">&#203;</span>
+        <span class="divider__line divider__line--left"></span>
+        <span class="divider__symbol">///</span>
+        <span class="divider__line divider__line--right"></span>
       </section>
 
+      <!-- Links with racing buttons -->
       <section class="links">
         <a href="/artwork" class="links__item">
-          <Image
-            class="links__image"
-            src={ artworkGraphic }
-            alt="View Artwork"
-            width="400"
-            format="webp"
-          />
+          <div class="links__frame">
+            <Image
+              class="links__image"
+              src={ artworkGraphic }
+              alt="View Artwork"
+              width="400"
+              format="webp"
+            />
+          </div>
+          <span class="links__label">BROWSE</span>
         </a>
         <a href="mailto:josephblake0606@gmail.com?subject=An inquiry about your artwork." class="links__item">
-          <Image
-            class="links__image"
-            src={ contactGraphic }
-            alt="Contact"
-            width="400"
-            format="webp"
-          />
+          <div class="links__frame">
+            <Image
+              class="links__image"
+              src={ contactGraphic }
+              alt="Contact"
+              width="400"
+              format="webp"
+            />
+          </div>
+          <span class="links__label">CONNECT</span>
         </a>
         <a href="/CV.pdf" target="_blank" class="links__item">
-          <Image
-            class="links__image"
-            src={ cvGraphic }
-            alt="Download CV"
-            width="400"
-            format="webp"
-          />
+          <div class="links__frame">
+            <Image
+              class="links__image"
+              src={ cvGraphic }
+              alt="Download CV"
+              width="400"
+              format="webp"
+            />
+          </div>
+          <span class="links__label">DOWNLOAD</span>
         </a>
       </section>
     </main>
@@ -72,30 +86,94 @@ import cvGraphic from "../media/handwriting/cv.png";
     margin: 0 auto;
   }
 
+  // Bio with corner brackets
+  .bio-frame {
+    position: relative;
+    padding: var(--space-lg);
+    margin-top: var(--space-2xl);
+    margin-bottom: var(--space-2xl);
+
+    // Top-left corner
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 40px;
+      height: 40px;
+      border-top: 3px solid var(--color-accent);
+      border-left: 3px solid var(--color-accent);
+      box-shadow: -4px -4px 16px var(--color-accent-glow);
+    }
+
+    // Bottom-right corner
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 40px;
+      height: 40px;
+      border-bottom: 3px solid var(--color-accent);
+      border-right: 3px solid var(--color-accent);
+      box-shadow: 4px 4px 16px var(--color-accent-glow);
+    }
+  }
+
   .bio {
     width: 100%;
     max-width: 100%;
     height: auto;
-    margin-top: var(--space-2xl);
-    margin-bottom: var(--space-2xl);
+    filter: invert(1);
   }
 
+  // Racing divider
   .divider {
     display: flex;
     justify-content: center;
     align-items: center;
     gap: var(--space-lg);
-    padding: var(--space-2xl) 0;
-    font-size: 2.5rem;
-    opacity: 0.5;
+    padding: var(--space-3xl) 0;
+
+    &__line {
+      height: 2px;
+      width: 80px;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        var(--color-accent-dim)
+      );
+
+      @media (min-width: 768px) {
+        width: 150px;
+      }
+
+      &--right {
+        background: linear-gradient(
+          90deg,
+          var(--color-accent-dim),
+          transparent
+        );
+      }
+    }
+
+    &__symbol {
+      font-family: var(--font-display);
+      font-size: var(--font-size-xl);
+      font-weight: var(--font-weight-bold);
+      color: var(--color-accent);
+      letter-spacing: 0.2em;
+      text-shadow: var(--glow-text-yellow);
+    }
   }
 
+  // Links with racing buttons
   .links {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     gap: var(--space-xl);
     justify-items: center;
-    align-items: center;
+    align-items: start;
     padding: var(--space-xl) 0;
 
     @media (min-width: 640px) {
@@ -103,24 +181,89 @@ import cvGraphic from "../media/handwriting/cv.png";
     }
 
     &__item {
-      display: block;
-      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-md);
+      text-decoration: none;
+      transition: all var(--transition-fast);
 
       &:hover {
-        transform: translateY(-2px);
-        opacity: 0.7;
+        transform: translateY(-4px);
+
+        .links__frame {
+          border-color: var(--color-accent);
+          box-shadow: var(--glow-yellow);
+
+          &::before,
+          &::after {
+            border-color: var(--color-accent-bright);
+          }
+        }
+
+        .links__image {
+          filter: invert(84%) sepia(50%) saturate(1000%) hue-rotate(359deg) brightness(103%);
+        }
+
+        .links__label {
+          color: var(--color-accent);
+          text-shadow: var(--glow-text-yellow);
+        }
+      }
+    }
+
+    &__frame {
+      position: relative;
+      padding: var(--space-lg) var(--space-xl);
+      border: 1px solid var(--color-border);
+      clip-path: var(--clip-corner-sm);
+      background: var(--color-surface);
+      transition: all var(--transition-fast);
+
+      // Corner accents
+      &::before,
+      &::after {
+        content: '';
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        border-style: solid;
+        border-color: var(--color-accent-dim);
+        transition: border-color var(--transition-fast);
+      }
+
+      &::before {
+        top: 4px;
+        left: 4px;
+        border-width: 2px 0 0 2px;
+      }
+
+      &::after {
+        bottom: 4px;
+        right: 4px;
+        border-width: 0 2px 2px 0;
       }
     }
 
     &__image {
       width: auto;
-      height: 40px;
+      height: 36px;
       max-width: 100%;
       object-fit: contain;
+      filter: invert(1);
+      transition: filter var(--transition-fast);
 
       @media (min-width: 640px) {
-        height: 50px;
+        height: 44px;
       }
+    }
+
+    &__label {
+      font-family: var(--font-mono);
+      font-size: var(--font-size-xs);
+      color: var(--color-chrome-mid);
+      letter-spacing: 0.2em;
+      transition: all var(--transition-fast);
     }
   }
 </style>

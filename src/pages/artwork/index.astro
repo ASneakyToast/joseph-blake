@@ -12,15 +12,20 @@ const artworks = await getAllArtworks();
     <!-- Header -->
     <header class="header">
       <Image class="header__title" src={artworkGraphic} alt="Artwork" />
-      <p class="header__count">{artworks.length} works</p>
+      <p class="header__count">
+        <span class="header__count-num">{artworks.length}</span>
+        <span class="header__count-label">WORKS</span>
+      </p>
     </header>
 
-    <!-- Filter bar (visual only for now, can be made functional later) -->
+    <!-- Filter bar -->
     <div class="filter-bar">
-      <span class="filter-bar__label">View:</span>
-      <button class="filter-bar__btn filter-bar__btn--active">All</button>
+      <span class="filter-bar__label">VIEW:</span>
+      <button class="filter-bar__btn filter-bar__btn--active">ALL</button>
       <a href="/explore" class="filter-bar__explore">
-        <span>Explore in space</span>
+        <span class="filter-bar__explore-bracket">[</span>
+        <span>EXPLORE IN SPACE</span>
+        <span class="filter-bar__explore-bracket">]</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M5 12h14M12 5l7 7-7 7"/>
         </svg>
@@ -57,7 +62,7 @@ const artworks = await getAllArtworks();
     <footer class="page-footer">
       <a href="/explore" class="page-footer__cta">
         <span class="page-footer__text">Experience the collection spatially</span>
-        <span class="page-footer__btn">Enter Canvas Explorer</span>
+        <span class="page-footer__btn">[ENTER CANVAS EXPLORER]</span>
       </a>
     </footer>
   </div>
@@ -91,6 +96,7 @@ const artworks = await getAllArtworks();
       height: 50px;
       object-fit: contain;
       object-position: left;
+      filter: invert(1);
 
       @media (min-width: 768px) {
         height: 70px;
@@ -98,11 +104,25 @@ const artworks = await getAllArtworks();
     }
 
     &__count {
-      font-family: var(--font-serif);
-      font-style: italic;
-      font-size: var(--font-size-base);
-      opacity: 0.5;
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-sm);
       margin: 0;
+    }
+
+    &__count-num {
+      font-family: var(--font-display);
+      font-size: var(--font-size-2xl);
+      font-weight: var(--font-weight-bold);
+      color: var(--color-accent);
+      text-shadow: var(--glow-text-yellow);
+    }
+
+    &__count-label {
+      font-family: var(--font-mono);
+      font-size: var(--font-size-xs);
+      color: var(--color-chrome-mid);
+      letter-spacing: 0.2em;
     }
   }
 
@@ -118,12 +138,14 @@ const artworks = await getAllArtworks();
     border-bottom: 1px solid var(--color-border);
     margin-bottom: var(--space-2xl);
     flex-wrap: wrap;
+    background: var(--color-surface);
 
     &__label {
-      font-size: var(--font-size-sm);
-      opacity: 0.5;
+      font-family: var(--font-mono);
+      font-size: var(--font-size-xs);
+      color: var(--color-chrome-mid);
       text-transform: uppercase;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.15em;
     }
 
     &__btn {
@@ -131,19 +153,28 @@ const artworks = await getAllArtworks();
       border: 1px solid var(--color-border);
       color: var(--color-text);
       padding: var(--space-xs) var(--space-md);
-      font-family: var(--font-serif);
-      font-size: var(--font-size-sm);
+      font-family: var(--font-display);
+      font-size: var(--font-size-xs);
+      font-weight: var(--font-weight-medium);
+      letter-spacing: 0.1em;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: all var(--transition-fast);
+      clip-path: var(--clip-corner-xs);
 
       &:hover {
-        border-color: var(--color-border-strong);
+        border-color: var(--color-accent-dim);
+        color: var(--color-accent);
       }
 
       &--active {
-        background: var(--color-text);
+        background: var(--color-accent);
         color: var(--color-bg);
-        border-color: var(--color-text);
+        border-color: var(--color-accent);
+
+        &:hover {
+          background: var(--color-accent-bright);
+          color: var(--color-bg);
+        }
       }
     }
 
@@ -154,21 +185,32 @@ const artworks = await getAllArtworks();
       gap: var(--space-xs);
       color: var(--color-accent);
       text-decoration: none;
-      font-family: var(--font-serif);
-      font-style: italic;
-      font-size: var(--font-size-sm);
-      transition: opacity 0.2s ease;
+      font-family: var(--font-display);
+      font-size: var(--font-size-xs);
+      font-weight: var(--font-weight-medium);
+      letter-spacing: 0.1em;
+      transition: all var(--transition-fast);
+
+      &-bracket {
+        opacity: 0.5;
+        transition: opacity var(--transition-fast);
+      }
 
       &:hover {
-        opacity: 0.7;
+        text-shadow: var(--glow-text-yellow);
+
+        .filter-bar__explore-bracket {
+          opacity: 1;
+        }
       }
 
       svg {
-        transition: transform 0.2s ease;
+        stroke: var(--color-accent);
+        transition: transform var(--transition-fast);
       }
 
       &:hover svg {
-        transform: translateX(3px);
+        transform: translateX(4px);
       }
     }
   }
@@ -205,6 +247,7 @@ const artworks = await getAllArtworks();
 
       &:hover .gallery__image-wrap img {
         transform: scale(1.05);
+        filter: grayscale(0%);
       }
 
       &:hover .gallery__info {
@@ -215,6 +258,14 @@ const artworks = await getAllArtworks();
       &:hover .gallery__image-wrap::after {
         opacity: 1;
       }
+
+      &:hover .gallery__image-wrap {
+        box-shadow: var(--glow-yellow);
+      }
+
+      &:hover .gallery__image-wrap::before {
+        border-color: var(--color-accent);
+      }
     }
 
     &__image-wrap {
@@ -222,24 +273,26 @@ const artworks = await getAllArtworks();
       aspect-ratio: 1;
       overflow: hidden;
       background: var(--color-surface);
+      transition: box-shadow var(--transition-fast);
 
+      // Corner brackets
       &::before {
         content: '';
         position: absolute;
-        inset: 0;
+        inset: 8px;
         border: 1px solid var(--color-border);
         z-index: 2;
         pointer-events: none;
-        transition: border-color 0.3s ease;
+        transition: border-color var(--transition-fast);
       }
 
       &::after {
         content: '';
         position: absolute;
         inset: 0;
-        background: linear-gradient(to top, var(--color-surface) 0%, transparent 60%);
+        background: linear-gradient(to top, var(--color-bg) 0%, transparent 60%);
         opacity: 0;
-        transition: opacity 0.3s ease;
+        transition: opacity var(--transition-base);
         z-index: 1;
       }
 
@@ -247,12 +300,9 @@ const artworks = await getAllArtworks();
         width: 100%;
         height: 100%;
         object-fit: cover;
-        transition: transform 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+        filter: grayscale(20%);
+        transition: all 0.5s cubic-bezier(0.19, 1, 0.22, 1);
       }
-    }
-
-    &__item:hover &__image-wrap::before {
-      border-color: var(--color-border-strong);
     }
 
     &__info {
@@ -264,27 +314,30 @@ const artworks = await getAllArtworks();
       z-index: 3;
       opacity: 0;
       transform: translateY(8px);
-      transition: all 0.3s ease;
+      transition: all var(--transition-base);
     }
 
     &__title {
-      font-family: var(--font-serif);
-      font-size: var(--font-size-sm);
-      font-weight: 400;
-      font-style: italic;
+      font-family: var(--font-display);
+      font-size: var(--font-size-xs);
+      font-weight: var(--font-weight-medium);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--color-accent);
       margin: 0 0 var(--space-xs);
       line-height: 1.3;
 
       @media (min-width: 768px) {
-        font-size: var(--font-size-base);
+        font-size: var(--font-size-sm);
       }
     }
 
     &__meta {
       display: flex;
       gap: var(--space-sm);
+      font-family: var(--font-mono);
       font-size: var(--font-size-xs);
-      opacity: 0.6;
+      color: var(--color-chrome-mid);
     }
 
     &__date {
@@ -294,8 +347,9 @@ const artworks = await getAllArtworks();
 
     &__size {
       &::before {
-        content: '·';
-        margin-right: var(--space-sm);
+        content: '//';
+        margin-right: var(--space-xs);
+        opacity: 0.5;
       }
     }
   }
@@ -313,10 +367,35 @@ const artworks = await getAllArtworks();
       gap: var(--space-lg);
       padding: var(--space-2xl);
       background: var(--color-surface);
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-accent-dim);
       text-decoration: none;
       color: var(--color-text);
-      transition: all 0.3s ease;
+      transition: all var(--transition-base);
+      clip-path: var(--clip-corner-lg);
+      position: relative;
+
+      // Corner accent lines
+      &::before,
+      &::after {
+        content: '';
+        position: absolute;
+        background: var(--color-accent);
+        transition: all var(--transition-fast);
+      }
+
+      &::before {
+        top: 0;
+        left: 24px;
+        width: 60px;
+        height: 2px;
+      }
+
+      &::after {
+        bottom: 0;
+        right: 24px;
+        width: 60px;
+        height: 2px;
+      }
 
       @media (min-width: 768px) {
         flex-direction: row;
@@ -325,44 +404,39 @@ const artworks = await getAllArtworks();
       }
 
       &:hover {
-        border-color: var(--color-border-strong);
+        border-color: var(--color-accent);
+        box-shadow: var(--glow-yellow);
+
+        &::before,
+        &::after {
+          width: 100px;
+        }
       }
     }
 
     &__text {
-      font-family: var(--font-serif);
+      font-family: var(--font-body);
       font-size: var(--font-size-lg);
-      font-style: italic;
-      color: var(--color-text-muted);
+      font-weight: var(--font-weight-light);
+      color: var(--color-chrome-light);
     }
 
     &__btn {
       display: inline-block;
       padding: var(--space-md) var(--space-xl);
-      background: var(--color-text);
+      background: var(--color-accent);
       color: var(--color-bg);
-      font-family: var(--font-serif);
-      font-style: italic;
-      transition: all 0.3s ease;
+      font-family: var(--font-display);
+      font-weight: var(--font-weight-bold);
+      font-size: var(--font-size-sm);
+      letter-spacing: 0.1em;
+      transition: all var(--transition-fast);
+      clip-path: var(--clip-corner-sm);
     }
 
     &__cta:hover &__btn {
-      background: var(--color-accent);
-      color: var(--color-surface);
-    }
-  }
-
-  /* ============================================
-     ANIMATIONS
-     ============================================ */
-  @keyframes fadeUp {
-    from {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
+      background: var(--color-accent-bright);
+      box-shadow: var(--glow-yellow);
     }
   }
 </style>

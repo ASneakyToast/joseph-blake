@@ -14,24 +14,57 @@ const { title } = Astro.props;
 
 		<meta name="generator" content={Astro.generator} />
 		<title>{title}</title>
+
+    <!-- Y2K Racing Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
     <ViewTransitions />
 	</head>
 
 	<body>
     <a class="skip-link" href="#main">Skip to content</a>
 		<slot />
+
+    <!-- Scanline overlay -->
+    <div class="scanlines" aria-hidden="true"></div>
 	</body>
 </html>
 
-<style is:global>
+<style is:global lang="scss">
   @import "../styles/design-tokens.scss";
 
   body {
     margin: 0;
-    font-family: var(--font-system);
+    font-family: var(--font-body);
+    font-weight: var(--font-weight-medium);
     background: var(--color-bg);
     color: var(--color-text);
-    line-height: 1.5;
+    line-height: 1.6;
+    letter-spacing: 0.02em;
+    position: relative;
+    min-height: 100vh;
+
+    // Racing grid background
+    background-image:
+      // Vertical grid lines
+      repeating-linear-gradient(
+        90deg,
+        rgba(255, 215, 0, 0.03) 0px,
+        rgba(255, 215, 0, 0.03) 1px,
+        transparent 1px,
+        transparent 80px
+      ),
+      // Horizontal grid lines
+      repeating-linear-gradient(
+        0deg,
+        rgba(255, 215, 0, 0.05) 0px,
+        rgba(255, 215, 0, 0.05) 1px,
+        transparent 1px,
+        transparent 60px
+      );
+    background-size: 80px 60px;
   }
 
   * {
@@ -41,5 +74,51 @@ const { title } = Astro.props;
   img {
     max-width: 100%;
     height: auto;
+  }
+
+  // Scanline overlay for CRT effect
+  .scanlines {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.02) 0px,
+      rgba(0, 0, 0, 0.02) 1px,
+      transparent 1px,
+      transparent 2px
+    );
+  }
+
+  // Selection styling
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-bg);
+  }
+
+  // Scrollbar styling for webkit browsers
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-bg);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-accent-dim);
+    border-radius: 0;
+
+    &:hover {
+      background: var(--color-accent);
+    }
+  }
+
+  // Firefox scrollbar
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-accent-dim) var(--color-bg);
   }
 </style>

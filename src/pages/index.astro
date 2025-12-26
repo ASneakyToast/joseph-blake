@@ -18,13 +18,18 @@ const featuredArtworks = allArtworks.slice(0, 8);
 
     <!-- Hero: Side-by-side GIF and name -->
     <section class="hero">
+      <!-- Animated perspective grid -->
+      <div class="hero__grid" aria-hidden="true"></div>
+
       <div class="hero__layout">
         <div class="hero__gif">
-          <Image
-            src={loopPrintGif}
-            alt="Prophetic Dilemma - Animated artwork"
-            class="hero__gif-image"
-          />
+          <div class="hero__gif-frame">
+            <Image
+              src={loopPrintGif}
+              alt="Prophetic Dilemma - Animated artwork"
+              class="hero__gif-image"
+            />
+          </div>
         </div>
 
         <div class="hero__content">
@@ -45,15 +50,17 @@ const featuredArtworks = allArtworks.slice(0, 8);
             <a href="/about" class="hero__nav-item">
               <Image src={infoGraphic} alt="About" />
             </a>
-            <a href="/explore" class="hero__nav-item hero__nav-item--text">
-              <span>explore</span>
+            <a href="/explore" class="hero__nav-item hero__nav-item--cta">
+              <span class="hero__nav-bracket">[</span>
+              <span>EXPLORE</span>
+              <span class="hero__nav-bracket">]</span>
             </a>
           </nav>
         </div>
       </div>
 
       <div class="hero__scroll" aria-hidden="true">
-        <span class="hero__scroll-text">scroll</span>
+        <span class="hero__scroll-text">SCROLL</span>
         <span class="hero__scroll-line"></span>
       </div>
     </section>
@@ -87,7 +94,7 @@ const featuredArtworks = allArtworks.slice(0, 8);
       </div>
 
       <a href="/artwork" class="gallery__more">
-        <span>View complete collection</span>
+        <span>VIEW COMPLETE COLLECTION</span>
         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
           <path d="M5 12h14M12 5l7 7-7 7"/>
         </svg>
@@ -122,11 +129,11 @@ const featuredArtworks = allArtworks.slice(0, 8);
     <!-- Footer -->
     <footer class="footer">
       <div class="footer__content">
-        <a href="/about" class="footer__bio">
+        <a href="/about" class="footer__link">
           <span class="footer__label">About the artist</span>
           <span class="footer__arrow">&rarr;</span>
         </a>
-        <a href="mailto:josephblake0606@gmail.com" class="footer__contact">
+        <a href="mailto:josephblake0606@gmail.com" class="footer__link">
           <span class="footer__label">Get in touch</span>
           <span class="footer__arrow">&rarr;</span>
         </a>
@@ -145,7 +152,7 @@ const featuredArtworks = allArtworks.slice(0, 8);
   }
 
   /* ============================================
-     HERO - Side-by-side GIF and name
+     HERO - Racing Grid with Side-by-side layout
      ============================================ */
   .hero {
     position: relative;
@@ -155,13 +162,45 @@ const featuredArtworks = allArtworks.slice(0, 8);
     flex-direction: column;
     justify-content: center;
     padding: var(--space-xl) var(--space-page-gutter);
+    overflow: hidden;
+
+    // Animated perspective grid background
+    &__grid {
+      position: absolute;
+      inset: 0;
+      background:
+        // Radial fade from center
+        radial-gradient(
+          ellipse 120% 80% at 50% 100%,
+          transparent 0%,
+          var(--color-bg) 70%
+        ),
+        // Vertical lines
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 215, 0, 0.08) 0px,
+          transparent 1px,
+          transparent 60px
+        ),
+        // Horizontal lines with perspective feel
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 215, 0, 0.06) 0px,
+          transparent 1px,
+          transparent 40px
+        );
+      animation: grid-scroll 8s linear infinite;
+      pointer-events: none;
+    }
 
     &__layout {
+      position: relative;
+      z-index: 1;
       display: flex;
       flex-direction: column;
       gap: var(--space-2xl);
       align-items: center;
-      animation: fadeIn 1s ease-out;
+      animation: speed-in 0.8s var(--ease-out-expo) forwards;
 
       @media (min-width: 768px) {
         flex-direction: row;
@@ -182,10 +221,43 @@ const featuredArtworks = allArtworks.slice(0, 8);
       }
     }
 
+    // Corner bracket frame
+    &__gif-frame {
+      position: relative;
+      padding: var(--space-md);
+
+      // Top-left corner
+      &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 30px;
+        height: 30px;
+        border-top: 3px solid var(--color-accent);
+        border-left: 3px solid var(--color-accent);
+        box-shadow: -4px -4px 12px var(--color-accent-glow);
+      }
+
+      // Bottom-right corner
+      &::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        width: 30px;
+        height: 30px;
+        border-bottom: 3px solid var(--color-accent);
+        border-right: 3px solid var(--color-accent);
+        box-shadow: 4px 4px 12px var(--color-accent-glow);
+      }
+    }
+
     &__gif-image {
       width: 100%;
       height: auto;
       display: block;
+      clip-path: var(--clip-corner-md);
     }
 
     &__content {
@@ -202,20 +274,21 @@ const featuredArtworks = allArtworks.slice(0, 8);
 
     &__name-link {
       display: block;
-      margin-bottom: var(--space-lg);
-      transition: opacity 0.3s ease;
+      margin-bottom: var(--space-xl);
+      transition: all 0.3s ease;
 
       &:hover {
-        opacity: 0.8;
+        filter: drop-shadow(0 0 20px var(--color-accent-glow));
       }
     }
 
     &__name {
-      max-width: min(400px, 70vw);
+      max-width: min(450px, 75vw);
       height: auto;
+      filter: invert(1);
 
       @media (min-width: 768px) {
-        max-width: 320px;
+        max-width: 360px;
       }
     }
 
@@ -237,33 +310,55 @@ const featuredArtworks = allArtworks.slice(0, 8);
       transition: all 0.2s ease;
 
       img {
-        height: 30px;
+        height: 28px;
         width: auto;
+        filter: invert(1);
+        transition: all var(--transition-fast);
 
         @media (min-width: 768px) {
-          height: 40px;
+          height: 36px;
         }
       }
 
-      &:hover {
-        transform: translateX(4px);
-        opacity: 0.7;
+      &:hover img {
+        filter: invert(84%) sepia(50%) saturate(1000%) hue-rotate(359deg) brightness(103%);
+        drop-shadow: 0 0 12px var(--color-accent-glow);
       }
 
-      &--text {
-        font-family: var(--font-serif);
-        font-style: italic;
-        font-size: var(--font-size-lg);
-        color: var(--color-text);
+      &--cta {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        font-family: var(--font-display);
+        font-weight: var(--font-weight-bold);
+        font-size: var(--font-size-base);
+        text-transform: uppercase;
+        letter-spacing: 0.2em;
+        color: var(--color-accent);
         text-decoration: none;
-        border-bottom: 1px solid transparent;
+        padding: var(--space-sm) var(--space-lg);
+        border: 2px solid var(--color-accent-dim);
+        clip-path: var(--clip-corner-sm);
+        background: transparent;
 
         @media (min-width: 768px) {
-          font-size: var(--font-size-xl);
+          font-size: var(--font-size-lg);
+        }
+
+        .hero__nav-bracket {
+          opacity: 0.5;
+          transition: opacity var(--transition-fast);
         }
 
         &:hover {
-          border-bottom-color: currentColor;
+          background: var(--color-accent);
+          color: var(--color-bg);
+          border-color: var(--color-accent);
+          box-shadow: var(--glow-yellow);
+
+          .hero__nav-bracket {
+            opacity: 1;
+          }
         }
       }
     }
@@ -277,41 +372,47 @@ const featuredArtworks = allArtworks.slice(0, 8);
       flex-direction: column;
       align-items: center;
       gap: var(--space-sm);
+      z-index: 1;
     }
 
     &__scroll-text {
+      font-family: var(--font-display);
       font-size: var(--font-size-xs);
+      font-weight: var(--font-weight-medium);
       text-transform: uppercase;
-      letter-spacing: 0.3em;
-      opacity: 0.5;
+      letter-spacing: 0.4em;
+      color: var(--color-accent);
     }
 
     &__scroll-line {
-      width: 1px;
+      width: 2px;
       height: 40px;
-      background: linear-gradient(to bottom, var(--color-text), transparent);
+      background: linear-gradient(to bottom, var(--color-accent), transparent);
       animation: scrollPulse 2s ease-in-out infinite;
+      box-shadow: 0 0 8px var(--color-accent-glow);
     }
   }
 
   /* ============================================
-     GALLERY - Asymmetric masonry grid
+     GALLERY - Racing-styled grid
      ============================================ */
   .gallery {
     padding: var(--space-4xl) var(--space-page-gutter);
     background: var(--color-bg);
 
     &__intro {
-      max-width: 600px;
+      max-width: 700px;
       margin-bottom: var(--space-3xl);
+      padding-left: var(--space-lg);
+      border-left: 3px solid var(--color-accent);
     }
 
     &__statement {
-      font-family: var(--font-serif);
+      font-family: var(--font-body);
+      font-weight: var(--font-weight-light);
       font-size: var(--font-size-xl);
-      font-style: italic;
-      line-height: 1.6;
-      color: var(--color-text-muted);
+      line-height: 1.7;
+      color: var(--color-chrome-light);
       margin: 0;
 
       @media (min-width: 768px) {
@@ -342,29 +443,52 @@ const featuredArtworks = allArtworks.slice(0, 8);
       animation: fadeUp 0.6s ease-out backwards;
       animation-delay: calc(var(--i) * 0.08s);
 
-      &::before {
+      // Corner brackets
+      &::before,
+      &::after {
         content: '';
         position: absolute;
-        inset: 0;
-        border: 1px solid var(--color-border);
-        pointer-events: none;
-        z-index: 2;
-        transition: border-color 0.3s ease;
+        width: 15px;
+        height: 15px;
+        border-color: var(--color-border);
+        border-style: solid;
+        z-index: 3;
+        transition: all var(--transition-fast);
       }
 
-      &:hover::before {
-        border-color: var(--color-border-strong);
+      &::before {
+        top: 8px;
+        left: 8px;
+        border-width: 2px 0 0 2px;
+      }
+
+      &::after {
+        bottom: 8px;
+        right: 8px;
+        border-width: 0 2px 2px 0;
+      }
+
+      &:hover::before,
+      &:hover::after {
+        border-color: var(--color-accent);
+        box-shadow: 0 0 8px var(--color-accent-glow);
+      }
+
+      &:hover {
+        box-shadow: var(--glow-yellow);
       }
 
       img {
         width: 100%;
         height: 100%;
         object-fit: cover;
-        transition: transform 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+        filter: grayscale(20%);
+        transition: all 0.5s cubic-bezier(0.19, 1, 0.22, 1);
       }
 
       &:hover img {
-        transform: scale(1.08);
+        filter: grayscale(0%);
+        transform: scale(1.05);
       }
 
       // Varied sizes for visual interest
@@ -378,7 +502,7 @@ const featuredArtworks = allArtworks.slice(0, 8);
         aspect-ratio: 4/3;
       }
 
-      // Make some items span on larger screens
+      // Make first item span on larger screens
       @media (min-width: 1024px) {
         &:first-child {
           grid-column: span 2;
@@ -393,8 +517,7 @@ const featuredArtworks = allArtworks.slice(0, 8);
       left: 0;
       right: 0;
       padding: var(--space-lg) var(--space-md);
-      background: linear-gradient(to top, var(--color-surface), transparent);
-      color: var(--color-text);
+      background: linear-gradient(to top, var(--color-bg), transparent);
       display: flex;
       flex-direction: column;
       gap: var(--space-xs);
@@ -409,14 +532,18 @@ const featuredArtworks = allArtworks.slice(0, 8);
     }
 
     &__item-title {
-      font-family: var(--font-serif);
-      font-size: var(--font-size-base);
-      font-style: italic;
+      font-family: var(--font-display);
+      font-weight: var(--font-weight-medium);
+      font-size: var(--font-size-sm);
+      color: var(--color-accent);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
     }
 
     &__item-date {
+      font-family: var(--font-mono);
       font-size: var(--font-size-xs);
-      opacity: 0.6;
+      color: var(--color-chrome-mid);
       text-transform: uppercase;
       letter-spacing: 0.1em;
     }
@@ -427,19 +554,23 @@ const featuredArtworks = allArtworks.slice(0, 8);
       gap: var(--space-md);
       margin-top: var(--space-3xl);
       padding: var(--space-lg) 0;
-      border-top: 1px solid var(--color-border);
+      border-top: 2px solid var(--color-accent-dim);
       color: var(--color-text);
       text-decoration: none;
-      font-family: var(--font-serif);
-      font-size: var(--font-size-lg);
+      font-family: var(--font-display);
+      font-weight: var(--font-weight-medium);
+      font-size: var(--font-size-base);
+      letter-spacing: 0.1em;
       transition: all 0.3s ease;
 
       svg {
+        stroke: var(--color-accent);
         transition: transform 0.3s ease;
       }
 
       &:hover {
-        border-top-color: var(--color-border-strong);
+        color: var(--color-accent);
+        border-top-color: var(--color-accent);
 
         svg {
           transform: translateX(8px);
@@ -449,7 +580,7 @@ const featuredArtworks = allArtworks.slice(0, 8);
   }
 
   /* ============================================
-     EXPLORER CTA - Floating artwork atmosphere
+     EXPLORER CTA - Racing atmosphere
      ============================================ */
   .explorer {
     position: relative;
@@ -460,6 +591,14 @@ const featuredArtworks = allArtworks.slice(0, 8);
     overflow: hidden;
     background: var(--color-surface);
 
+    // Dot grid pattern
+    background-image: radial-gradient(
+      circle,
+      var(--color-accent-dim) 1px,
+      transparent 1px
+    );
+    background-size: 24px 24px;
+
     &__backdrop {
       position: absolute;
       inset: 0;
@@ -468,7 +607,7 @@ const featuredArtworks = allArtworks.slice(0, 8);
 
     &__float {
       position: absolute;
-      opacity: 0.15;
+      opacity: 0.08;
       animation: float 20s ease-in-out infinite;
       animation-delay: calc(var(--i) * -3s);
 
@@ -476,7 +615,7 @@ const featuredArtworks = allArtworks.slice(0, 8);
         width: 100%;
         height: 100%;
         object-fit: cover;
-        filter: grayscale(0.5);
+        filter: grayscale(100%) brightness(0.5);
       }
 
       &:nth-child(1) { top: 10%; left: 5%; width: 200px; height: 200px; }
@@ -497,54 +636,97 @@ const featuredArtworks = allArtworks.slice(0, 8);
 
     &__eyebrow {
       display: inline-block;
+      font-family: var(--font-mono);
       font-size: var(--font-size-xs);
       text-transform: uppercase;
-      letter-spacing: 0.4em;
-      opacity: 0.5;
-      margin-bottom: var(--space-lg);
+      letter-spacing: 0.5em;
+      color: var(--color-accent);
+      margin-bottom: var(--space-xl);
+      padding: var(--space-xs) var(--space-md);
+      border: 1px solid var(--color-accent-dim);
     }
 
     &__title {
-      font-family: var(--font-serif);
-      font-size: clamp(2.5rem, 8vw, 5rem);
-      font-weight: 400;
+      font-family: var(--font-display);
+      font-weight: var(--font-weight-black);
+      font-size: clamp(2.5rem, 10vw, 5rem);
       line-height: 1.1;
       margin: 0 0 var(--space-xl);
 
+      // Chrome gradient text
+      background: linear-gradient(
+        180deg,
+        #ffffff 0%,
+        #c0c0c0 40%,
+        #808080 100%
+      );
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+
       em {
-        font-style: italic;
-        color: var(--color-accent);
+        font-style: normal;
+        background: none;
+        -webkit-text-fill-color: var(--color-accent);
+        text-shadow: var(--glow-text-yellow);
       }
     }
 
     &__desc {
+      font-family: var(--font-body);
       font-size: var(--font-size-lg);
       line-height: 1.7;
-      opacity: 0.7;
+      color: var(--color-chrome-light);
       margin: 0 0 var(--space-2xl);
     }
 
     &__cta {
       display: inline-block;
       padding: var(--space-md) var(--space-2xl);
-      background: var(--color-text);
+      background: var(--color-accent);
       color: var(--color-bg);
       text-decoration: none;
-      font-family: var(--font-serif);
-      font-style: italic;
+      font-family: var(--font-display);
+      font-weight: var(--font-weight-bold);
       font-size: var(--font-size-lg);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      clip-path: var(--clip-corner-md);
       transition: all 0.3s ease;
+      position: relative;
+
+      // Corner accent lines
+      &::before,
+      &::after {
+        content: '';
+        position: absolute;
+        background: var(--color-bg);
+      }
+
+      &::before {
+        top: 0;
+        left: 16px;
+        width: 40px;
+        height: 2px;
+      }
+
+      &::after {
+        bottom: 0;
+        right: 16px;
+        width: 40px;
+        height: 2px;
+      }
 
       &:hover {
-        background: var(--color-accent);
-        color: var(--color-surface);
+        background: var(--color-accent-bright);
+        box-shadow: var(--glow-yellow-intense);
         transform: scale(1.02);
       }
     }
   }
 
   /* ============================================
-     FOOTER
+     FOOTER - Racing style
      ============================================ */
   .footer {
     padding: var(--space-3xl) var(--space-page-gutter);
@@ -557,65 +739,41 @@ const featuredArtworks = allArtworks.slice(0, 8);
       margin-bottom: var(--space-2xl);
     }
 
-    &__bio,
-    &__contact {
+    &__link {
       display: flex;
       align-items: center;
       gap: var(--space-sm);
-      color: var(--color-text);
+      color: var(--color-chrome-light);
       text-decoration: none;
-      font-family: var(--font-serif);
-      font-size: var(--font-size-lg);
-      transition: opacity 0.3s ease;
+      font-family: var(--font-display);
+      font-size: var(--font-size-base);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      transition: all 0.3s ease;
 
       &:hover {
-        opacity: 0.6;
+        color: var(--color-accent);
+
+        .footer__arrow {
+          transform: translateX(4px);
+          color: var(--color-accent);
+        }
       }
     }
 
     &__arrow {
-      transition: transform 0.3s ease;
-    }
-
-    &__bio:hover &__arrow,
-    &__contact:hover &__arrow {
-      transform: translateX(4px);
+      transition: all 0.3s ease;
+      font-size: var(--font-size-lg);
     }
 
     &__line {
-      height: 1px;
-      background: linear-gradient(to right, var(--color-border), transparent);
+      height: 2px;
+      background: linear-gradient(
+        to right,
+        var(--color-accent),
+        var(--color-accent-dim) 30%,
+        transparent
+      );
     }
-  }
-
-  /* ============================================
-     ANIMATIONS
-     ============================================ */
-  @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-
-  @keyframes fadeUp {
-    from {
-      opacity: 0;
-      transform: translateY(30px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes scrollPulse {
-    0%, 100% { opacity: 0.5; transform: scaleY(1); }
-    50% { opacity: 0.2; transform: scaleY(0.7); }
-  }
-
-  @keyframes float {
-    0%, 100% { transform: translate(0, 0) rotate(0deg); }
-    25% { transform: translate(10px, -20px) rotate(2deg); }
-    50% { transform: translate(-5px, 10px) rotate(-1deg); }
-    75% { transform: translate(15px, 5px) rotate(1deg); }
   }
 </style>

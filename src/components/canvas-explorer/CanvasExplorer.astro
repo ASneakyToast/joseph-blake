@@ -233,11 +233,11 @@ const { artworks } = Astro.props;
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: #fafafa;
+    background: var(--color-bg);
 
-    // Dot grid pattern
-    background-image: radial-gradient(circle, #ddd 1px, transparent 1px);
-    background-size: 20px 20px;
+    // Yellow dot grid pattern
+    background-image: radial-gradient(circle, var(--color-accent-dim) 1px, transparent 1px);
+    background-size: 24px 24px;
   }
 
   .canvas-container {
@@ -258,7 +258,7 @@ const { artworks } = Astro.props;
     will-change: transform;
   }
 
-  // Center crosshair
+  // Center crosshair - Yellow racing style
   .center-crosshair {
     position: absolute;
     top: 50%;
@@ -271,11 +271,12 @@ const { artworks } = Astro.props;
   .crosshair-h,
   .crosshair-v {
     position: absolute;
-    background: rgba(0, 0, 0, 0.3);
+    background: var(--color-accent);
+    box-shadow: 0 0 8px var(--color-accent-glow);
   }
 
   .crosshair-h {
-    width: 20px;
+    width: 24px;
     height: 2px;
     top: 50%;
     left: 50%;
@@ -284,29 +285,31 @@ const { artworks } = Astro.props;
 
   .crosshair-v {
     width: 2px;
-    height: 20px;
+    height: 24px;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
   }
 
-  // Targeting rectangle for "Enhance" effect
+  // Targeting rectangle for "Enhance" effect - Yellow for zoom in
   .zoom-target-rect {
     position: absolute;
-    border: 3px solid #ff3333;
-    background: rgba(255, 50, 50, 0.08);
+    border: 3px solid var(--color-accent);
+    background: rgba(255, 215, 0, 0.1);
     pointer-events: none;
     z-index: 50;
     opacity: 0;
     transition: width 0.3s ease-out, height 0.3s ease-out, left 0.3s ease-out, top 0.3s ease-out;
+    box-shadow: 0 0 20px var(--color-accent-glow);
 
     &.active {
       opacity: 1;
     }
 
     &.zoom-out {
-      border-color: #3399ff;
-      background: rgba(50, 150, 255, 0.15);
+      border-color: var(--color-speed-cyan);
+      background: rgba(0, 255, 229, 0.1);
+      box-shadow: 0 0 20px rgba(0, 255, 229, 0.4);
     }
 
     &.fade-out {
@@ -319,8 +322,8 @@ const { artworks } = Astro.props;
     &::after {
       content: '';
       position: absolute;
-      width: 20px;
-      height: 20px;
+      width: 24px;
+      height: 24px;
       border-color: inherit;
       border-style: solid;
     }
@@ -357,61 +360,71 @@ const { artworks } = Astro.props;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    background: rgba(255, 255, 255, 0.9);
-    border: 1px solid #ddd;
-    border-radius: 4px;
+    width: 40px;
+    height: 40px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-accent-dim);
+    border-radius: 0;
+    clip-path: var(--clip-corner-xs);
     cursor: pointer;
-    color: #333;
-    transition: background 0.2s ease, opacity 0.2s ease;
+    color: var(--color-accent);
+    transition: all var(--transition-fast);
 
     &:hover:not(.disabled) {
-      background: #fff;
+      background: var(--color-accent);
+      color: var(--color-bg);
+      box-shadow: var(--glow-yellow);
     }
 
     &.disabled {
-      opacity: 0.4;
+      opacity: 0.3;
       cursor: not-allowed;
+      color: var(--color-chrome-dark);
+      border-color: var(--color-border);
     }
   }
 
   .zoom-indicator {
-    font-family: var(--font-primary, system-ui);
-    font-size: 14px;
-    font-weight: 500;
-    background: rgba(255, 255, 255, 0.9);
-    padding: 6px 12px;
-    border-radius: 4px;
-    border: 1px solid #ddd;
-    color: #333;
-    min-width: 50px;
+    font-family: var(--font-display);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    background: var(--color-surface);
+    padding: 8px 16px;
+    border-radius: 0;
+    border: 1px solid var(--color-accent);
+    color: var(--color-accent);
+    min-width: 60px;
     text-align: center;
+    text-shadow: var(--glow-text-yellow);
+    letter-spacing: 0.05em;
   }
 
   .scale-reference {
     display: flex;
     align-items: center;
-    gap: 8px;
-    background: rgba(255, 255, 255, 0.9);
-    padding: 6px 12px;
-    border-radius: 4px;
-    border: 1px solid #ddd;
+    gap: 10px;
+    background: var(--color-surface);
+    padding: 8px 14px;
+    border-radius: 0;
+    border: 1px solid var(--color-accent-dim);
     margin-left: 8px;
+    clip-path: var(--clip-corner-xs);
   }
 
   .scale-bar {
     height: 4px;
-    background: #333;
+    background: linear-gradient(90deg, var(--color-accent-dim), var(--color-accent), var(--color-accent-bright));
     min-width: 20px;
     max-width: 200px;
     transition: width 0.3s ease;
+    box-shadow: 0 0 6px var(--color-accent-glow);
   }
 
   .scale-label {
-    font-family: var(--font-primary, system-ui);
-    font-size: 12px;
-    color: #666;
+    font-family: var(--font-mono);
+    font-size: var(--font-size-xs);
+    color: var(--color-chrome-light);
     white-space: nowrap;
+    letter-spacing: 0.05em;
   }
 </style>

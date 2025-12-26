@@ -12,6 +12,9 @@ const { showMenu = true, hideUntilScroll = false } = Astro.props;
 ---
 
 <header class:list={["header", { "header--hidden": hideUntilScroll }]} data-hide-until-scroll={hideUntilScroll ? "true" : undefined}>
+  <!-- Yellow accent line at top -->
+  <div class="header__accent-line" aria-hidden="true"></div>
+
   <a class="header__logo" href="/">
     <Image
       src={ jbNameGraphic }
@@ -21,9 +24,17 @@ const { showMenu = true, hideUntilScroll = false } = Astro.props;
 
   {showMenu && (
     <nav class="header__nav">
-      <a class="header__link" href="/artwork">Work</a>
-      <a class="header__link" href="/about">About</a>
-      <a class="header__link header__link--accent" href="/explore">Explore</a>
+      <a class="header__link" href="/artwork">
+        <span class="header__link-text">Work</span>
+      </a>
+      <a class="header__link" href="/about">
+        <span class="header__link-text">About</span>
+      </a>
+      <a class="header__link header__link--accent" href="/explore">
+        <span class="header__link-bracket">[</span>
+        <span class="header__link-text">Explore</span>
+        <span class="header__link-bracket">]</span>
+      </a>
     </nav>
   )}
 
@@ -85,18 +96,40 @@ const { showMenu = true, hideUntilScroll = false } = Astro.props;
     gap: var(--space-element-gap);
     justify-content: space-between;
     align-items: center;
-    padding: var(--space-sm) var(--space-md);
-    background: rgba(10, 10, 10, 0.95);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    padding: var(--space-sm) var(--space-lg);
+    background: linear-gradient(
+      180deg,
+      rgba(10, 10, 10, 0.98) 0%,
+      rgba(10, 10, 10, 0.92) 100%
+    );
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     z-index: 100;
     height: var(--header-height);
-    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    border-bottom: 1px solid var(--color-border);
+    transition: transform 0.4s var(--ease-out-expo),
                 opacity 0.4s ease;
+
+    // Yellow accent line at top
+    &__accent-line {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        var(--color-accent-dim) 20%,
+        var(--color-accent) 50%,
+        var(--color-accent-dim) 80%,
+        transparent 100%
+      );
+    }
 
     // Hidden state (for hideUntilScroll)
     &--hidden {
@@ -112,21 +145,26 @@ const { showMenu = true, hideUntilScroll = false } = Astro.props;
     }
 
     &__logo {
-      height: 40px;
+      height: 36px;
       display: flex;
       align-items: center;
       filter: invert(1);
+      transition: all var(--transition-fast);
 
       img {
         height: 100%;
         width: auto;
         object-fit: contain;
       }
+
+      &:hover {
+        filter: invert(1) drop-shadow(0 0 8px var(--color-accent-glow));
+      }
     }
 
     &__nav {
       display: none;
-      gap: var(--space-xl);
+      gap: var(--space-2xl);
 
       @media (min-width: 768px) {
         display: flex;
@@ -134,16 +172,23 @@ const { showMenu = true, hideUntilScroll = false } = Astro.props;
     }
 
     &__link {
-      color: #fafafa;
+      color: var(--color-text);
       text-decoration: none;
-      font-family: var(--font-serif);
-      font-size: var(--font-size-base);
+      font-family: var(--font-display);
+      font-weight: var(--font-weight-medium);
+      font-size: var(--font-size-sm);
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
       padding: var(--space-xs) 0;
       position: relative;
-      transition: opacity var(--transition-fast);
+      transition: all var(--transition-fast);
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
 
       &:hover {
-        opacity: 0.8;
+        color: var(--color-accent);
+        text-shadow: var(--glow-text-yellow);
       }
 
       &::after {
@@ -152,9 +197,10 @@ const { showMenu = true, hideUntilScroll = false } = Astro.props;
         bottom: 0;
         left: 0;
         width: 0;
-        height: 1px;
-        background: #fafafa;
+        height: 2px;
+        background: var(--color-accent);
         transition: width var(--transition-base);
+        box-shadow: 0 0 8px var(--color-accent-glow);
       }
 
       &:hover::after {
@@ -162,7 +208,34 @@ const { showMenu = true, hideUntilScroll = false } = Astro.props;
       }
 
       &--accent {
-        font-style: italic;
+        font-style: normal;
+        color: var(--color-accent);
+        padding: var(--space-xs) var(--space-md);
+        border: 1px solid var(--color-accent-dim);
+        clip-path: var(--clip-corner-sm);
+        background: transparent;
+        margin-left: var(--space-md);
+
+        &::after {
+          display: none;
+        }
+
+        .header__link-bracket {
+          opacity: 0.6;
+          transition: opacity var(--transition-fast);
+        }
+
+        &:hover {
+          background: var(--color-accent);
+          color: var(--color-bg);
+          border-color: var(--color-accent);
+          box-shadow: var(--glow-yellow);
+          text-shadow: none;
+
+          .header__link-bracket {
+            opacity: 1;
+          }
+        }
       }
     }
 
@@ -170,8 +243,17 @@ const { showMenu = true, hideUntilScroll = false } = Astro.props;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #fafafa;
-      padding: var(--space-xs);
+      color: var(--color-accent);
+      padding: var(--space-sm);
+      border: 1px solid var(--color-accent-dim);
+      clip-path: var(--clip-corner-xs);
+      transition: all var(--transition-fast);
+
+      &:hover {
+        background: var(--color-accent);
+        color: var(--color-bg);
+        box-shadow: var(--glow-yellow);
+      }
 
       @media (min-width: 768px) {
         display: none;
