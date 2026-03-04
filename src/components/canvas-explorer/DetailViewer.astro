@@ -1,5 +1,6 @@
 ---
 // DetailViewer - Modal overlay for deep zoom on single artwork
+// Supports both traditional image loading and tile-based deep zoom
 // Uses stepped zoom with "enhance" effect like the gallery
 ---
 
@@ -8,6 +9,7 @@
 
   <div class="detail-viewer__content">
     <div class="detail-viewer__image-container" id="detail-viewer-container">
+      <!-- Standard image mode (fallback when tiles not available) -->
       <img
         class="detail-viewer__image"
         id="detail-viewer-image"
@@ -15,6 +17,11 @@
         alt=""
         draggable="false"
       />
+      <!-- Tile-based canvas mode (for high-res deep zoom) -->
+      <canvas
+        class="detail-viewer__canvas"
+        id="detail-viewer-canvas"
+      ></canvas>
     </div>
 
     <!-- Targeting Rectangle for "Enhance" Effect -->
@@ -62,6 +69,11 @@
       <div class="detail-viewer__quality-indicator" id="detail-viewer-quality">
         Loading...
       </div>
+
+      <!-- Level indicator for tile mode -->
+      <div class="detail-viewer__level-indicator" id="detail-viewer-level">
+        Level 0/0
+      </div>
     </div>
   </div>
 </div>
@@ -69,36 +81,54 @@
 <script>
   import type { ImageQuality } from '../../features/canvas-explorer/types';
   import { CanvasEngine, DETAIL_ZOOM_LEVELS, DETAIL_VIEWER_CONFIG } from '../../features/canvas-explorer';
+  import { TileEngine } from '../../features/canvas-explorer/tile-viewer';
+  import type { TileManifest } from '../../features/canvas-explorer/tile-viewer';
 
-  // State for image quality and URLs (not managed by engine)
+  // Rendering mode
+  type ViewerMode = 'image' | 'tiles';
+  let currentMode: ViewerMode = 'image';
+
+  // State for image quality and URLs (image mode)
   let currentQuality: ImageQuality | 'original' = 'web_optimized';
   let imageUrls = { webOptimized: '', highQuality: '', original: '' };
   let isOpen = false;
 
-  let engine: CanvasEngine | null = null;
+  // Engines
+  let canvasEngine: CanvasEngine | null = null;
+  let tileEngine: TileEngine | null = null;
+
+  // Zoom levels for tile mode (continuous zoom)
+  const TILE_ZOOM_LEVELS = [0.5, 1, 2, 4, 8, 16, 32] as const;
+  let currentTileZoomIndex = 1; // Start at 1x
 
   function initDetailViewer() {
-    // Clean up previous engine instance
-    if (engine) {
-      engine.destroy();
-      engine = null;
+    // Clean up previous engine instances
+    if (canvasEngine) {
+      canvasEngine.destroy();
+      canvasEngine = null;
+    }
+    if (tileEngine) {
+      tileEngine.destroy();
+      tileEngine = null;
     }
 
     const viewer = document.getElementById('detail-viewer');
     const backdrop = document.getElementById('detail-viewer-backdrop');
     const container = document.getElementById('detail-viewer-container');
     const image = document.getElementById('detail-viewer-image') as HTMLImageElement;
+    const canvas = document.getElementById('detail-viewer-canvas') as HTMLCanvasElement;
     const closeBtn = document.getElementById('detail-viewer-close');
     const resetBtn = document.getElementById('detail-viewer-reset');
     const zoomInBtn = document.getElementById('detail-viewer-zoom-in');
     const zoomOutBtn = document.getElementById('detail-viewer-zoom-out');
     const zoomIndicator = document.getElementById('detail-viewer-zoom');
     const qualityIndicator = document.getElementById('detail-viewer-quality');
+    const levelIndicator = document.getElementById('detail-viewer-level');
     const titleEl = document.getElementById('detail-viewer-title');
     const metaEl = document.getElementById('detail-viewer-meta');
     const targetRect = document.getElementById('detail-viewer-target-rect');
 
-    if (!viewer || !container || !image) return;
+    if (!viewer || !container || !image || !canvas) return;
 
     // Close handlers
     closeBtn?.addEventListener('click', closeViewer);
@@ -108,14 +138,18 @@
     });
 
     function updateButtonStates() {
-      if (!engine) return;
-      zoomInBtn?.classList.toggle('disabled', !engine.canZoomIn() || engine.getIsAnimating());
-      zoomOutBtn?.classList.toggle('disabled', !engine.canZoomOut() || engine.getIsAnimating());
+      if (currentMode === 'image' && canvasEngine) {
+        zoomInBtn?.classList.toggle('disabled', !canvasEngine.canZoomIn() || canvasEngine.getIsAnimating());
+        zoomOutBtn?.classList.toggle('disabled', !canvasEngine.canZoomOut() || canvasEngine.getIsAnimating());
+      } else if (currentMode === 'tiles') {
+        zoomInBtn?.classList.toggle('disabled', currentTileZoomIndex >= TILE_ZOOM_LEVELS.length - 1);
+        zoomOutBtn?.classList.toggle('disabled', currentTileZoomIndex <= 0);
+      }
     }
 
     function updateQuality() {
-      if (!engine) return;
-      const zoom = engine.getZoom();
+      if (currentMode !== 'image' || !canvasEngine) return;
+      const zoom = canvasEngine.getZoom();
 
       // Determine required quality based on zoom
       let requiredQuality: ImageQuality | 'original';
@@ -172,20 +206,119 @@
       isOpen = false;
       viewer.classList.remove('open');
       document.body.style.overflow = '';
-      // Destroy and recreate engine on next open to reset state
-      if (engine) {
-        engine.destroy();
-        engine = null;
+      // Destroy engines on close
+      if (canvasEngine) {
+        canvasEngine.destroy();
+        canvasEngine = null;
+      }
+      if (tileEngine) {
+        tileEngine.destroy();
+        tileEngine = null;
       }
     }
 
+    // Zoom handlers for tile mode
+    function tileZoomIn() {
+      if (currentTileZoomIndex >= TILE_ZOOM_LEVELS.length - 1 || !tileEngine) return;
+      currentTileZoomIndex++;
+      const newZoom = TILE_ZOOM_LEVELS[currentTileZoomIndex];
+      tileEngine.setZoom(newZoom);
+      if (zoomIndicator) zoomIndicator.textContent = `${newZoom}x`;
+      updateButtonStates();
+    }
+
+    function tileZoomOut() {
+      if (currentTileZoomIndex <= 0 || !tileEngine) return;
+      currentTileZoomIndex--;
+      const newZoom = TILE_ZOOM_LEVELS[currentTileZoomIndex];
+      tileEngine.setZoom(newZoom);
+      if (zoomIndicator) zoomIndicator.textContent = `${newZoom}x`;
+      updateButtonStates();
+    }
+
+    function tileReset() {
+      if (!tileEngine) return;
+      currentTileZoomIndex = 1;
+      tileEngine.reset();
+      if (zoomIndicator) zoomIndicator.textContent = '1x';
+      updateButtonStates();
+    }
+
     // Button handlers
-    zoomInBtn?.addEventListener('click', () => engine?.animateZoomIn());
-    zoomOutBtn?.addEventListener('click', () => engine?.animateZoomOut());
-    resetBtn?.addEventListener('click', () => {
-      engine?.reset();
-      updateQuality();
+    zoomInBtn?.addEventListener('click', () => {
+      if (currentMode === 'image') {
+        canvasEngine?.animateZoomIn();
+      } else {
+        tileZoomIn();
+      }
     });
+
+    zoomOutBtn?.addEventListener('click', () => {
+      if (currentMode === 'image') {
+        canvasEngine?.animateZoomOut();
+      } else {
+        tileZoomOut();
+      }
+    });
+
+    resetBtn?.addEventListener('click', () => {
+      if (currentMode === 'image') {
+        canvasEngine?.reset();
+        updateQuality();
+      } else {
+        tileReset();
+      }
+    });
+
+    // Pan handling for tile mode
+    let isDragging = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    container.addEventListener('mousedown', (e) => {
+      if (currentMode !== 'tiles') return;
+      isDragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      container.style.cursor = 'grabbing';
+    });
+
+    container.addEventListener('mousemove', (e) => {
+      if (currentMode !== 'tiles' || !isDragging || !tileEngine) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      tileEngine.pan(dx, dy);
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+
+    container.addEventListener('mouseup', () => {
+      isDragging = false;
+      container.style.cursor = 'grab';
+    });
+
+    container.addEventListener('mouseleave', () => {
+      isDragging = false;
+      container.style.cursor = 'grab';
+    });
+
+    // Wheel zoom for tile mode
+    container.addEventListener('wheel', (e) => {
+      if (currentMode !== 'tiles') return;
+      e.preventDefault();
+
+      if (e.ctrlKey || Math.abs(e.deltaY) > 50) {
+        // Zoom
+        if (e.deltaY < 0) {
+          tileZoomIn();
+        } else {
+          tileZoomOut();
+        }
+      } else {
+        // Pan
+        tileEngine?.pan(-e.deltaX, -e.deltaY);
+      }
+    }, { passive: false });
 
     // Expose open function globally
     (window as any).openDetailViewer = function(artworkData: {
@@ -196,83 +329,153 @@
       webOptimized: string;
       highQuality: string;
       original: string;
+      tileManifest?: TileManifest;
     }) {
-      // Query fresh DOM references to avoid stale closures
+      // Query fresh DOM references
       const freshViewer = document.getElementById('detail-viewer');
       const freshContainer = document.getElementById('detail-viewer-container');
       const freshImage = document.getElementById('detail-viewer-image') as HTMLImageElement;
+      const freshCanvas = document.getElementById('detail-viewer-canvas') as HTMLCanvasElement;
       const freshTitleEl = document.getElementById('detail-viewer-title');
       const freshMetaEl = document.getElementById('detail-viewer-meta');
       const freshQualityIndicator = document.getElementById('detail-viewer-quality');
+      const freshLevelIndicator = document.getElementById('detail-viewer-level');
       const freshTargetRect = document.getElementById('detail-viewer-target-rect');
 
-      if (!freshViewer || !freshContainer || !freshImage) return;
+      if (!freshViewer || !freshContainer || !freshImage || !freshCanvas) return;
 
-      // Store image URLs for quality upgrades
-      imageUrls = {
-        webOptimized: artworkData.webOptimized,
-        highQuality: artworkData.highQuality,
-        original: artworkData.original,
-      };
-      currentQuality = 'web_optimized';
       isOpen = true;
 
-      // Set image and info
-      freshImage.src = artworkData.webOptimized;
-      freshImage.alt = artworkData.title;
-      // Reset image transform before creating engine
-      freshImage.style.transform = '';
-
+      // Set artwork info
       if (freshTitleEl) freshTitleEl.textContent = artworkData.title;
       if (freshMetaEl) {
         const parts = [artworkData.date, artworkData.size, artworkData.materials].filter(Boolean);
         freshMetaEl.textContent = parts.join(' · ');
       }
 
-      // Create fresh engine for this viewing session with fresh DOM references
-      if (engine) {
-        engine.destroy();
-        engine = null;
+      // Destroy previous engines
+      if (canvasEngine) {
+        canvasEngine.destroy();
+        canvasEngine = null;
       }
-      engine = new CanvasEngine({
-        container: freshContainer,
-        canvas: freshImage,
-        targetRect: freshTargetRect ?? undefined,
-        centeredCanvas: true,
-        config: {
-          zoomLevels: DETAIL_ZOOM_LEVELS,
-          initialZoomIndex: DETAIL_VIEWER_CONFIG.initialZoomIndex,
-          pixelsPerCm: DETAIL_VIEWER_CONFIG.pixelsPerCm,
-          padding: DETAIL_VIEWER_CONFIG.padding,
-        },
-        onZoomChange: (zoom, zoomIndex, isAnimating) => {
-          if (zoomIndicator) {
-            zoomIndicator.textContent = `${zoom}x`;
-          }
-          updateButtonStates();
-          if (!isAnimating) {
-            updateQuality();
-          }
-        },
-        onScrollZoom: (direction) => {
-          if (direction === 'in') {
-            engine?.animateZoomIn();
-          } else {
-            engine?.animateZoomOut();
-          }
-        },
-      });
+      if (tileEngine) {
+        tileEngine.destroy();
+        tileEngine = null;
+      }
+
+      // Determine mode based on tile manifest availability
+      if (artworkData.tileManifest) {
+        // TILE MODE - High-res deep zoom
+        currentMode = 'tiles';
+        freshImage.style.display = 'none';
+        freshCanvas.style.display = 'block';
+        freshTargetRect?.classList.add('hidden'); // Hide enhance effect for tile mode
+        freshQualityIndicator?.classList.add('hidden');
+        freshLevelIndicator?.classList.remove('hidden');
+
+        // Size canvas to container
+        const rect = freshContainer.getBoundingClientRect();
+        freshCanvas.style.width = `${rect.width}px`;
+        freshCanvas.style.height = `${rect.height}px`;
+
+        currentTileZoomIndex = 1; // Start at 1x
+
+        tileEngine = new TileEngine({
+          canvas: freshCanvas,
+          manifest: artworkData.tileManifest,
+          config: {
+            debug: false, // Set to true for development
+          },
+          onReady: () => {
+            if (freshLevelIndicator) {
+              freshLevelIndicator.textContent = 'Ready';
+              setTimeout(() => freshLevelIndicator.classList.remove('visible'), 1500);
+            }
+          },
+          onLoadingChange: (loading) => {
+            if (freshLevelIndicator) {
+              freshLevelIndicator.classList.toggle('visible', loading);
+            }
+          },
+          onLevelChange: (level, maxLevel) => {
+            if (freshLevelIndicator) {
+              freshLevelIndicator.textContent = `Level ${level}/${maxLevel}`;
+              freshLevelIndicator.classList.add('visible');
+            }
+          },
+        });
+
+        // Handle resize
+        const resizeObserver = new ResizeObserver(() => {
+          tileEngine?.updateCanvasSize();
+        });
+        resizeObserver.observe(freshContainer);
+
+        if (zoomIndicator) zoomIndicator.textContent = '1x';
+
+      } else {
+        // IMAGE MODE - Traditional progressive loading
+        currentMode = 'image';
+        freshImage.style.display = 'block';
+        freshCanvas.style.display = 'none';
+        freshTargetRect?.classList.remove('hidden');
+        freshQualityIndicator?.classList.remove('hidden');
+        freshLevelIndicator?.classList.add('hidden');
+
+        // Store image URLs for quality upgrades
+        imageUrls = {
+          webOptimized: artworkData.webOptimized,
+          highQuality: artworkData.highQuality,
+          original: artworkData.original,
+        };
+        currentQuality = 'web_optimized';
+
+        // Set image and reset transform
+        freshImage.src = artworkData.webOptimized;
+        freshImage.alt = artworkData.title;
+        freshImage.style.transform = '';
+
+        // Create canvas engine for pan/zoom
+        canvasEngine = new CanvasEngine({
+          container: freshContainer,
+          canvas: freshImage,
+          targetRect: freshTargetRect ?? undefined,
+          centeredCanvas: true,
+          config: {
+            zoomLevels: DETAIL_ZOOM_LEVELS,
+            initialZoomIndex: DETAIL_VIEWER_CONFIG.initialZoomIndex,
+            pixelsPerInch: DETAIL_VIEWER_CONFIG.pixelsPerInch,
+            padding: DETAIL_VIEWER_CONFIG.padding,
+          },
+          onZoomChange: (zoom, zoomIndex, isAnimating) => {
+            if (zoomIndicator) {
+              zoomIndicator.textContent = `${zoom}x`;
+            }
+            updateButtonStates();
+            if (!isAnimating) {
+              updateQuality();
+            }
+          },
+          onScrollZoom: (direction) => {
+            if (direction === 'in') {
+              canvasEngine?.animateZoomIn();
+            } else {
+              canvasEngine?.animateZoomOut();
+            }
+          },
+        });
+
+        if (freshQualityIndicator) {
+          freshQualityIndicator.textContent = 'web optimized';
+          freshQualityIndicator.classList.remove('visible');
+        }
+      }
+
       updateButtonStates();
 
       // Show viewer
       freshViewer.classList.add('open');
       document.body.style.overflow = 'hidden';
-
-      // Initial quality indicator
-      if (freshQualityIndicator) {
-        freshQualityIndicator.textContent = 'web optimized';
-        freshQualityIndicator.classList.remove('visible');
-      }
     };
   }
 
@@ -338,6 +541,12 @@
     -webkit-user-drag: none;
   }
 
+  .detail-viewer__canvas {
+    display: none;
+    width: 100%;
+    height: 100%;
+  }
+
   // Center crosshair - Yellow racing style
   .detail-viewer__crosshair {
     position: absolute;
@@ -395,6 +604,10 @@
     &.fade-out {
       opacity: 0;
       transition: opacity 0.15s ease-out;
+    }
+
+    &.hidden {
+      display: none;
     }
 
     // Corner brackets effect
@@ -534,7 +747,8 @@
     letter-spacing: 0.05em;
   }
 
-  .detail-viewer__quality-indicator {
+  .detail-viewer__quality-indicator,
+  .detail-viewer__level-indicator {
     position: absolute;
     top: 20px;
     left: 50%;
@@ -554,5 +768,15 @@
     &.visible {
       opacity: 1;
     }
+
+    &.hidden {
+      display: none;
+    }
+  }
+
+  .detail-viewer__level-indicator {
+    // Cyan color for tile mode to differentiate
+    color: var(--color-speed-cyan);
+    border-color: var(--color-speed-cyan);
   }
 </style>
